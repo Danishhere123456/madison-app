@@ -259,6 +259,9 @@ def filmed():
     jank('swipes',lambda:reel('pages',36,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(-1,1500),time.sleep(3),slow(1,250),time.sleep(3),slow(-1,250),time.sleep(3),slow(-1,250),time.sleep(3),slow(1,250),time.sleep(3))));shot('film_back')
     swipe(1);time.sleep(1);shot('film_next_page');swipe(-1);swipe(-1);time.sleep(1);shot('film_first_page');sh('input keyevent 3');time.sleep(2);shot('film_home_key')
     sh('am start -a android.settings.SETTINGS');time.sleep(6);used('behind another app',10);sh('input keyevent 3');time.sleep(3);swipe(1);time.sleep(4);shot('film_after_app');films('at the end');say('error',prefs('lastError'))
+def dayw():
+    """Today's schedule: it stands on its page and moves."""
+    i,r=findw('back');say('schedule on page',i,r);time.sleep(3);shot('day_a');time.sleep(4);shot('day_b');jank('schedule in sight',lambda:time.sleep(6));used('schedule in sight',6);reel('day',10,lambda:time.sleep(8));say('error',prefs('lastError'))
 def coming():
     """The forecast as it is, then one of each kind put in by hand."""
     say('soon',prefs('soon'));say('day',prefs('dayWx'));home();swipe(1);time.sleep(2);shot('soon_real');t=int(time.time()*1000)
@@ -340,10 +343,14 @@ def cal():
     i=int(i.group(1));d0=int(sh('date -d "$(date +%Y-%m-%d) 00:00:00" +%s').strip() or 0);T=lambda h:int((d0+h*3600)*1000)
     for t,a,b,col in(('Chem 109 lecture',8.8333,9.6667,-13668400),('Discussion',11,11.8333,-3390396),('Lab meeting, Mays lab',14.5,15.5,-13721765),('Dinner with Omar',18.5,19.5,-7712816)):sh(f'content insert --uri {U}events{Q} '+' '.join([B(title=t,eventTimezone='America/Chicago'),f'--bind calendar_id:l:{i} --bind dtstart:l:{T(a)} --bind dtend:l:{T(b)} --bind eventColor:i:{col}']))
     say(sh(f'content query --uri {U}events --projection title:dtstart:calendar_id'))
-def put():
+def putL():put('Long')
+def putD():put('Day')
+def putT():put('Task')
+def put(only=''):
     """Add the widgets from the app's own settings."""
     time.sleep(12)
     for k,t in(('Day','^Add today'),('Long','^Add Madison'),('Task','^Add the tasks')):
+        if only and k!=only:continue
         for go in range(4):
             if not dialog():press(t)
             for _ in range(5):
