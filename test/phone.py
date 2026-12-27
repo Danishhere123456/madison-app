@@ -62,7 +62,7 @@ def prayers():
     if n:m=mid(n[0]);tap(m[0],m[1]);time.sleep(1.5);shot('prayers_open');tap(WH[0]*.5,WH[1]*.45);time.sleep(1)
 def at(x,y):tap(WH[0]*x/430,WH[1]*y/955)
 def tasks():
-    at(339,85);time.sleep(3);at(150,149);time.sleep(4);shot('tasks_keyboard')
+    sh(f'am start -n {P}/.Main');time.sleep(9);at(339,85);time.sleep(3);at(150,149);time.sleep(4);shot('tasks_keyboard')
     [(sh(f'input text "{x}"'),time.sleep(2)) for x in('buy%smilk%sand%seggs%s','tomorrow,%scall%smom%s','at%s5pm%salso%sfinish%s','the%schem%slab%sreport%s','by%smonday%sand%sum%s','laundry')];time.sleep(5);shot('tasks_typed');sh('input keyevent 66');time.sleep(3);shot('tasks_added');say('tasks saved:',(prefs('tasks') or '')[:700])
     sh('input keyevent 4');time.sleep(2);sh('input keyevent 4');time.sleep(3);shot('tasks_closed')
 def has(k):return len(re.findall(r'provider=ProviderId\{user:0, app:\d+, cmp:ComponentInfo\{'+P+'/'+P+r'\.'+k+r'\}\}',sh('dumpsys appwidget')))

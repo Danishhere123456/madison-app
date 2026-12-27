@@ -1,1 +1,1 @@
-install first widgets tasks quiet wallset blindframe wtasks rest report
+install first widgets tasks pages wallset blindframe wtasks report
