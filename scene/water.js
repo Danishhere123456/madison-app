@@ -54,7 +54,8 @@ void main(){float y=(1.-uv.y)*res.y,x=uv.x*res.x,d=y/res.y;float h=y/K+9.;float 
   float path=exp(-pow((x-sun.x)/(K*(60.+220.*d)),2.));c+=sunC*path*glit*(.10+.10*sm);float sp=step(.9965,h2(floor(P*vec2(9.,5.))))*pow(.5+.5*sin(T*2.+h2(floor(P*vec2(9.,5.))+3.)*40.),8.);c+=sp*exp(-fp.y*2.)*(.4+.6*day)*.8;
   c=mix(c,w0,smoothstep(.05,0.,d)*.25);o=vec4(warm_(c,x,y),1.);}
 }`;
-function makeWater(sim){let still_=false;const cv=document.createElement('canvas'),gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});if(!gl)return null;
+// keep: what is out of sight stays as it was last painted, instead of going black.
+function makeWater(sim,keep=false){let still_=false;const cv=document.createElement('canvas'),gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:keep?'low-power':'high-performance',preserveDrawingBuffer:keep});if(!gl)return null;
   const prog=f=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS_],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.bindAttribLocation(p,0,'p');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};return{p,u:n=>n in u?u[n]:u[n]=gl.getUniformLocation(p,n)}};
   let B;try{B=prog(DRAW_)}catch(e){console.warn('Madison water:',e.message);return null}
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);

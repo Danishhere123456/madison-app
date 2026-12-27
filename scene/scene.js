@@ -383,10 +383,10 @@ function makeMadison(cv,read,load,ready,slots,PH=null){
     const mist=wx.k==='fog'||wx.t<14&&!fz||wx.k&&wx.n>.7,ev=jolts.length||crumbs.length||kstar.length||spark.length||rise_.some(l=>l.near);if(ev||mist||evOn){if(!skip&&(ev||now-evAt>=95)){evAt=now;const x=cf,on=!!(ev||mist);x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,H);if(on!==evOn){evOn=on;cvF.style.display=on?'':'none'}if(on){garden(x,t,k,e);rubble(x,k);lanterns(x,t,1);blooms(x,k);if(mist)fogs(x,t,wh)}}}
     if(!skip){const m0=WET_[parts.mode];if(m0||wx.k||e.leaf==='gold'||e.leaf==='turn'||e.leaf==='bud'||season==='summer'){if(!c2)c2=cv2.getContext('2d');if(cv2.width!==cv.width||cv2.height!==cv.height){cv2.width=cv.width;cv2.height=cv.height}c2.setTransform(D,0,0,D,0,0);c2.clearRect(0,0,W,H);c2.kept=c2.used=true;precip(c2,t,e,ws,gst,k,wh)}foreground(t,e,ws,gst,k);if(c2)c2.kept=false}
     // the water
-    if(water===null){water=makeWater(sim)||false;if(water)lake.replaceChildren(water.cv);lake.style.visibility=water?'':'hidden'}
+    if(water===null){water=makeWater(sim,LY)||false;if(water)lake.replaceChildren(water.cv);lake.style.visibility=water?'':'hidden'}
     if(!fz){if(!skip&&e.wet)for(let i=0;i<1+wx.n*3;i++)drop(Math.random()*W,wy+Math.pow(Math.random(),.6)*wh,1.700+Math.random()*1.500,.22+.25*wx.n);sim.set(W/wh,WATERS[flow][3]);for(const d of drops)sim.add(...d);if(!S0&&sim.loud>1e-5)sim.run(k0)}drops=[];
     if(mirNew){mir.x.setTransform(1,0,0,1,0,0);mir.x.globalAlpha=1;mir.x.drawImage(mirB.cn,0,0)}
-    if(water&&water.ok){const zz=Math.min(D,2)*ql,sg=sightOf();if(mirNew||!lakeU)lakeU=waterLook(t,wx,wh,e);lakeU.T=t;lakeU.see=[sg?sg[0]/W:0,sg?sg[1]/W:1,1];lakeU.rest=sim.loud<=1e-5;try{water.draw(mir.cn,lakeU,Math.round(W*zz),Math.round(wh*zz),mirNew)}catch(err){water=false;lake.style.visibility='hidden'}}
+    if(water&&water.ok){const zz=Math.min(D,2)*ql,sg=sightOf();if(mirNew||!lakeU)lakeU=waterLook(t,wx,wh,e);lakeU.T=t;lakeU.see=sg&&!mirNew?[sg[0]/W,sg[1]/W,1]:null;lakeU.rest=sim.loud<=1e-5;try{water.draw(mir.cn,lakeU,Math.round(W*zz),Math.round(wh*zz),mirNew)}catch(err){water=false;lake.style.visibility='hidden'}}
     if(!water&&mirNew)plain(c,t,p,wh,gst,fz);mirNew=false;if(!isReady){isReady=true;ready()}}
   const skyMs=()=>{const w=st.wx;let v=1500;if(w.c>.03)v=Math.min(v,1100/((1.200+w.w*.42)*Math.max(.3,Math.abs(wind()))*1.100*D));if(P.day<.5)v=Math.min(v,240);if(horizon>.06&&!sun.moon)v=Math.min(v,260);if(rise_.length)v=Math.min(v,50);return Math.max(backMs*1.500,v)};
   function draw(now){
@@ -407,7 +407,7 @@ if(PH&&PH.city){if(actors.length)actors=[]}else if(!S0)direct(k);hands(k,t);if(!
     for(const[,q_,a]of on){if(q_===0){sail(x,a,t,k,ws,e);continue}const w=where(a);if(q_===2){if(mirOn)mirror(w[0],a.wl,m=>{m.translate(0,w[1]-a.wl);m.scale(w[2],w[2]);a.draw(m,a)});continue}
       if(a.hw&&mirOn)mirror(w[0],w[1]+1*K,m=>{m.scale(w[2]*(a.dir<0?-1:1),w[2]);m.globalAlpha=Math.max(0,a.al??1)*(a.fade?Math.min(1,a.age/1.500):1)*((a.oy2||0)<-20*K?.35:1);try{pose(m,a)}catch(q2){a.done=true}});drawA(x,a);if(a.z===WATER&&a.m>.3&&!a.oy2&&Math.random()<k*3)drop(w[0]-a.dir*8*K,w[1]+1*K,2.600,.035)}
     floaters(x,t,k,e,ws);stirring(t,k,fz);
-    if(water===null){water=makeWater(sim)||false;if(water)lake.replaceChildren(water.cv);lake.style.visibility=water?'':'hidden'}if(fz)sim.drift(k);else{sim.set(W/wh,WATERS[flow][3],PH?Math.min(1,lakeV*1.1/wh):1);for(const d of drops)sim.add(...d);if(!S0)sim.run(LY?k0:k)}
+    if(water===null){water=makeWater(sim,LY)||false;if(water)lake.replaceChildren(water.cv);lake.style.visibility=water?'':'hidden'}if(fz)sim.drift(k);else{sim.set(W/wh,WATERS[flow][3],PH?Math.min(1,lakeV*1.1/wh):1);for(const d of drops)sim.add(...d);if(!S0)sim.run(LY?k0:k)}
     if(water&&water.ok){const zz=Math.min(D,1.150)*ql,U=waterLook(t,wx,wh,e);U.see=PH?[sg?sg[0]/W:0,sg?sg[1]/W:1,Math.min(1,(lakeV+16*KN)/wh)]:null;lakeU=U;lakeS=[Math.round(W*zz),Math.round(wh*zz)];try{water.draw(mir.cn,U,...lakeS,mirOn)}catch(err){water=false;lake.style.visibility='hidden'}}
     if(!water)plain(c,t,p,wh,gst,fz);drops=[];
     flock(x,t,k);for(const a of actors)if(a.z===AIR)drawA(x,a);if(!LY)tint(x);if(PH&&!LY&&!PH.city)foreland(x,t,k,e);garden(x,t,k,e);rubble(x,k);if(LY)land(now,t,e);lanterns(x,t,1);blooms(x,k);prayLabel(x);hourTag(x,k);

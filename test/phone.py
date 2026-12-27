@@ -260,7 +260,7 @@ def blindframe():
 def five():
     """The prayer label under Madison: open the five, close them again."""
     home();swipe(1);time.sleep(3);shot('five_0')
-    for x,y in((.25,.235),(.25,.255)):
+    for x,y in((.25,.272),(.25,.262)):
         tap(WH[0]*x,WH[1]*y);time.sleep(4);shot(f'five_{y}')
         if 'open' in str(sh(f"grep '\"open' /data/data/{P}/shared_prefs/m.xml")):break
     say('open?',sh(f"grep '\"open' /data/data/{P}/shared_prefs/m.xml").strip())
@@ -280,7 +280,7 @@ def rest():
     home();swipe(1);time.sleep(6);where_('rest');say('frame',prefs('wallFrame'));used('home screen, just touched',5);time.sleep(4);used('home screen, left alone',12);time.sleep(45);used('home screen, long alone',12);say(sh('dumpsys alarm | grep -iE -A4 "danish" | grep -iE "tag|type|when|RTC" | head -12'))
     sh('am start -a android.settings.SETTINGS');time.sleep(12);used('behind another app',20);sh('input keyevent 223');time.sleep(8);used('screen off',20);sh('input keyevent 224');time.sleep(2);sh('wm dismiss-keyguard');time.sleep(6);shot('awake')
 def drift():
-    w,h=WH;sett();shot('move_settings');tap(w*.222,h*.374);time.sleep(4);where_('drift?');shot('move_settings_b');home();swipe(1)
+    w,h=WH;sett();shot('move_settings');tap(w*.222,h*.385);time.sleep(4);where_('drift?');shot('move_settings_b');home();swipe(1)
     for k in range(4):shot(f'drift_{k}');time.sleep(11)
 def report():
     a=sh('dumpsys dropbox --print data_app_anr');i=a.find('"main"');say('no pulse:',prefs('noPulse'));say('--- main thread at the ANR:',a[i:i+5200] if i>=0 else 'none')
