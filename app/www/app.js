@@ -1022,6 +1022,6 @@ const full=innerHeight;addEventListener('resize',()=>{root.classList.toggle('typ
 function all(){clocks();prayers();if(!quick)room();ink()}window.__sync=w=>{readAll();if(wx)view?.set({wx:skyFrom(wx)});view?.flowers(doneToday());all();if(sheet==='tasks')draw();else count();if(sheet==='settings')options();if(w&&w!=='settings')show(w)};
 let lastPull=0;const refresh=()=>{lastPull=Date.now();pull().then(ok=>{all();if(sheet==='settings')options();Droid.call('changed','live')})};window.__resume=()=>{__sync();if(Date.now()-lastPull>60000)refresh()};
 if(quick){document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tasks'))Droid.call('close',0)});show('tasks');$('#tasks h2').textContent='Add tasks';put($('#tcount'),'');if(location.hash.includes('mic'))setTimeout(()=>Droid.call('listen'),350);else{say.focus();setTimeout(()=>{say.focus();Droid.call('keyboard')},250)}}
-else{keepTasks();count();all();refresh();setInterval(()=>{if(document.hidden)return;clocks();if(Date.now()-lastPull>=3e5)refresh()},1000);setInterval(()=>{if(!document.hidden){prayers();ink()}},5000);if(location.hash.includes('tasks'))show('tasks')}
+else{keepTasks();count();all();refresh();setInterval(()=>{if(document.hidden)return;clocks();if(Date.now()-lastPull>=3e5)refresh()},1000);setInterval(()=>{if(!document.hidden){prayers();ink()}},5000);if(location.hash.includes('tasks'))show('tasks');if(location.hash.includes('settings'))show('settings')}
 window.__app={view,show,preview};})();
 })();

@@ -72,13 +72,14 @@ def settings():
         if any('Close' in(n.get('text'),n.get('content-desc')) for n in ui()):return i
         at(393,85);time.sleep(4)
     return -1
+def sett():sh(f'am start -n {P}/.Main -a settings');time.sleep(6)
 def widgets():
-    time.sleep(12);say('settings open after taps:',settings());shot('settings')
-    for k,y in(('Left','left half'),('Task','Add the tasks'),('Right','right half'),('View','Add the wide view'),('Long','Add the long view')):
+    time.sleep(8);sett();shot('settings');w,h=WH
+    for k,y in(('Left',.529),('Task',.639),('Right',.583),('View',.419),('Long',.475)):
         if k not in open('test/widgets.txt').read():continue
-        for go in range(4):
+        for go in range(5):
             if not dialog():
-                sh(f'am start -n {P}/.Main');time.sleep(3);settings();hit(y)
+                sett();tap(w*.3,h*y)
                 for _ in range(6):
                     time.sleep(2)
                     if dialog():break
@@ -86,7 +87,7 @@ def widgets():
             time.sleep(2);at(330,897);time.sleep(6)
             if not dialog():break
         say(k,'tries',go+1,'placed',has(k+'Widget'))
-    sh('input keyevent 3');time.sleep(50);shot('home');say('last error noted by the app:',prefs('lastError'))
+    sh('input keyevent 3');time.sleep(45);shot('home');say('last error noted by the app:',prefs('lastError'))
 def swipe(d):
     w,h=WH;sh(f'input swipe {int(w*(.85 if d>0 else .15))} {int(h*.62)} {int(w*(.15 if d>0 else .85))} {int(h*.62)} 250');time.sleep(2)
 def home():
@@ -185,8 +186,8 @@ def sticky():
     home();go('soon',int(time.time()*1000)+45000);time.sleep(3);sh('cmd statusbar expand-notifications');time.sleep(3);shot('note')
     for k in range(2):sh(f'input swipe {int(w*.25)} {int(h*.285)} {int(w*.98)} {int(h*.285)} 160');time.sleep(3);say('after a swipe',notes());shot(f'note_swiped_{k}')
     time.sleep(max(0,t/1000+75-time.time()));go('end',t+45000);time.sleep(3);shot('note_ended')
-    for y in(.345,.375,.36):
-        tap(w*.215,h*y);time.sleep(4);say('after Prayed at',y,notes())
+    for y in(.377,.36,.39):
+        tap(w*.19,h*y);time.sleep(4);say('after Prayed at',y,notes())
         if '21' not in notes():break
     say('done',(prefs('done') or '')[-160:],'left',prefs('stay'));shot('note_gone');sh('cmd statusbar collapse');say('error',prefs('lastError'))
 def loopfilm():
@@ -227,9 +228,9 @@ def glass():
     home();shot('glass_before');l=[mid(n)[2] for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',l);wtouch();shot('glass_after')
 def frame():
     """The live picture only inside the widget."""
-    sh(f'am start -n {P}/.Main');time.sleep(6);say('settings',settings())
-    for k in range(3):
-        hit('In the widget');time.sleep(5)
+    w,h=WH
+    for k in range(4):
+        sett();tap(w*.222,h*.186);time.sleep(4)
         if prefs('wallMode')=='frame':break
     say('mode',prefs('wallMode'));shot('frame_settings');home();time.sleep(20);swipe(1);time.sleep(3);shot('frame_hint');w,h=WH
     tap(w*.5,h*.27);time.sleep(4);say('frame',prefs('wallFrame'));time.sleep(25);shot('frame_live')
