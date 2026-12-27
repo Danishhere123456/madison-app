@@ -45,7 +45,7 @@ final class Engine extends Web {
   private void watch(final Job j) {
     MAIN.postDelayed(new Runnable() { public void run() {
       if (cur != j || j.over) return; long quiet = SystemClock.elapsedRealtime() - beat;
-      if (quiet > (j.fresh ? 15000 : 8000) && j.tries == 0) { afresh(j); return; } if (quiet > 2200) { android.util.Log.i("Madison", "waking the painter after " + quiet + " ms"); wake(); } watch(j);
+      if (quiet > (j.fresh ? 22000 : 15000) && j.tries == 0) { afresh(j); return; } if (quiet > 4000) { android.util.Log.i("Madison", "waking the painter after " + quiet + " ms"); wake(); } watch(j);
     } }, 1200);
   }
   private void afresh(Job j) {
@@ -79,7 +79,7 @@ final class Engine extends Web {
   /** Nobody has asked for a while: hand the memory back. */
   private void rest() { MAIN.postDelayed(new Runnable() { public void run() { if (it == Engine.this && cur == null && line.isEmpty() && SystemClock.elapsedRealtime() - idle > 230000) { end(); it = null; } } }, 240000); }
   private void finish(Job j, String why, Throwable e) {
-    if (j.over) return; j.over = true; android.util.Log.i("Madison", "painted " + j.kind + (j.pano ? " two pages" : "") + (j.fresh ? " fresh" : "") + (j.lively() ? " touched" : "") + " " + j.w + "x" + j.h + " in " + (SystemClock.elapsedRealtime() - j.from) + " ms" + (why == null ? "" : ", " + why));
+    if (j.over) return; j.over = true; android.util.Log.i("Madison", "painted " + j.kind + (j.pano ? " two pages" : "") + (j.fresh ? " fresh" : "") + (j.lively() ? " touched" : "") + " " + j.w + "x" + j.h + " in " + (SystemClock.elapsedRealtime() - j.from) + " ms" + (j.out != null && j.out.contains("\"say\":[") ? ", with words" : "") + (why == null ? "" : ", " + why));
     if (why != null) { Store.note(c, "painting: " + why, e); if (++fails > 2) { fails = 0; end(); it = null; Iterator<Job> i = line.iterator(); while (i.hasNext()) for (Runnable r : i.next().then) r.run(); line.clear(); } } else fails = 0;
     for (Runnable r : j.then) try { r.run(); } catch (Exception x) { /* it was only waiting */ }
     if (cur == j) cur = null; idle = SystemClock.elapsedRealtime(); if (it == this) next(); else if (!busy()) Keep.free();

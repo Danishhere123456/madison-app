@@ -104,6 +104,18 @@ def wtouch():
         q=mid(k[0]);tap(q[0],q[1]);time.sleep(1.5);shot('widget_prayer_ticked');time.sleep(8);shot('widget_prayer_8s')
         z=[n for n in ui() if n['resource-id'].endswith(':id/shut')]
         if z:q=mid(z[0]);tap(q[0],q[1]);time.sleep(2);shot('widget_five_shut')
+def words():
+    """Two quick taps, then a picture every few seconds until the words have come and gone."""
+    home();r=None
+    for i in range(4):
+        l=ui();g=[mid(n)[2] for n in l if n['resource-id'].endswith(':id/root')];p=[mid(n)[2] for n in l if n['resource-id'].endswith(':id/day')]
+        if g:break
+        swipe(1)
+    say('roots',g,'with clocks',p)
+    for n,q in enumerate(g[:2]):
+        a,b,c,d=q;w,h=c-a,d-b;own=any(q[0]<=k[0]<=q[2] and q[1]<=k[1]<=q[3] for k in p);x,y=(.24,.45) if not own else (.70,.52);X,Y=int(a+w*x),int(b+h*y);t0=time.time();sh(f'input tap {X} {Y}; input tap {X} {Y}');say('taps took',round(time.time()-t0,1))
+        for i in range(8):time.sleep(1.5);shot(f'words_{n}_{i}')
+        time.sleep(5)
 def oom(n):say(n,' / '.join(' '.join(x.split())[:110] for x in sh('dumpsys activity oom | grep -iE "danish|webview:sand"').split('\n') if x.strip()))
 def film():
     """Two taps on the Capitol on the right-hand page, then one on the pavilion, all on film."""
