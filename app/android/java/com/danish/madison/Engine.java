@@ -26,18 +26,31 @@ final class Engine extends Web {
   /** One picture to paint: which widget it is for, how big, and what was touched. */
   static final class Job {
     static int count; final String id = "j" + (++count);
-    String kind; int[] widgets = {}; int w, h; float d; int frames = 6; boolean fresh, grow, pano; float x = -1, y = -1, left, clear; int star = -1; long from, at = SystemClock.elapsedRealtime(); int gap;
+    String kind; int[] widgets = {}; int w, h; float d; int frames = 6; boolean fresh, grow, pano; float x = -1, y = -1, left, clear; int star = -1, tries; long from, at = SystemClock.elapsedRealtime(); int gap;
     final List<Bitmap> loop = new ArrayList<Bitmap>(), act = new ArrayList<Bitmap>(); String out; long actAt; boolean over; final List<Runnable> then = new ArrayList<Runnable>();
     boolean lively() { return x >= 0 || grow || star >= 0; }
   }
   private static Engine it; private static long idle;
-  private final ArrayDeque<Job> line = new ArrayDeque<Job>(); private volatile Job cur; private boolean up; private int fails;
+  private final ArrayDeque<Job> line = new ArrayDeque<Job>(); private volatile Job cur; private boolean up; private int fails; private volatile long beat;
 
   private Engine(Context c) {
     super(c, c.getApplicationContext());
     w.measure(View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY)); w.layout(0, 0, 64, 64);
-    try { WebView.class.getMethod("setRendererPriorityPolicy", int.class, boolean.class).invoke(w, 2, false); } catch (Exception e) { /* it is the usual setting anyway */ }
-    w.onResume(); w.resumeTimers(); w.loadUrl(ROOT + "engine.html");
+    matter(2); w.onResume(); w.resumeTimers(); w.loadUrl(ROOT + "engine.html");
+  }
+  /** How much the page's own process matters to Android: 2 while it paints, 0 while it rests. Every change makes Android look at it again, which also wakes it. */
+  private void matter(int n) { try { if (w != null) WebView.class.getMethod("setRendererPriorityPolicy", int.class, boolean.class).invoke(w, n, false); } catch (Exception e) { /* older phones do not put it to sleep */ } }
+  private void wake() { if (w == null || gone) return; matter(0); w.onPause(); MAIN.postDelayed(new Runnable() { public void run() { if (w != null && !gone) { w.onResume(); matter(2); } } }, 60); }
+  /** Listens for signs of life while a picture is being painted: after a silence the page is woken, after a long one a new page takes over. */
+  private void watch(final Job j) {
+    MAIN.postDelayed(new Runnable() { public void run() {
+      if (cur != j || j.over) return; long quiet = SystemClock.elapsedRealtime() - beat;
+      if (quiet > (j.fresh ? 15000 : 8000) && j.tries == 0) { afresh(j); return; } if (quiet > 2200) { android.util.Log.i("Madison", "waking the painter after " + quiet + " ms"); wake(); } watch(j);
+    } }, 1200);
+  }
+  private void afresh(Job j) {
+    android.util.Log.i("Madison", "a new painter takes over"); j.tries++; synchronized (j) { j.loop.clear(); j.act.clear(); } j.actAt = 0; List<Job> rest = new ArrayList<Job>(line); line.clear(); cur = null; if (it == this) it = null; end();
+    try { Engine n = new Engine(c); n.line.add(j); n.line.addAll(rest); it = n; } catch (Throwable e) { Store.note(c, "starting the painter again", e); cur = null; for (Runnable r : j.then) r.run(); for (Job q : rest) for (Runnable r : q.then) r.run(); Keep.free(); }
   }
   static boolean busy() { return it != null && (it.cur != null || !it.line.isEmpty()); }
   /** Add a picture to the line. Call from the main thread. */
@@ -52,14 +65,14 @@ final class Engine extends Web {
     } catch (Throwable e) { Store.note(c, "starting the painter", e); for (Runnable r : j.then) r.run(); it = null; }
   }
   private void next() {
-    if (!up || cur != null) return; cur = line.poll(); if (cur == null) { Keep.free(); rest(); return; }
+    if (!up || cur != null) return; cur = line.poll(); if (cur == null) { matter(0); Keep.free(); rest(); return; } matter(2); beat = SystemClock.elapsedRealtime(); watch(cur);
     final Job j = cur;
     try {
       JSONObject o = new JSONObject().put("id", j.id).put("kind", j.kind).put("w", j.w).put("h", j.h).put("d", j.d).put("frames", j.frames).put("fresh", j.fresh).put("pano", j.pano).put("grow", j.grow).put("star", j.star).put("act", 12).put("left", j.left).put("clear", j.clear); j.from = SystemClock.elapsedRealtime();
       if (j.x >= 0) o.put("x", j.x).put("y", j.y).put("at", j.at);
       run("__job(" + JSONObject.quote(o.toString()) + ")");
     } catch (Exception e) { finish(j, "asking", e); return; }
-    MAIN.postDelayed(new Runnable() { public void run() { if (cur == j) late(j); } }, j.fresh ? 50000 : 40000);
+    MAIN.postDelayed(new Runnable() { public void run() { if (cur == j && !j.over) late(j); } }, j.fresh ? 50000 : 40000);
   }
   /** Out of time: show what there is. */
   private void late(Job j) { try { if (!j.loop.isEmpty() && j.out != null) { Widgets.show(c, j, false); finish(j, null, null); return; } } catch (Throwable e) { /* said below */ } finish(j, "too slow", null); }
@@ -76,7 +89,7 @@ final class Engine extends Web {
   // ---- answers from the page ----
   @JavascriptInterface public void engineUp() { MAIN.post(new Runnable() { public void run() { up = true; next(); } }); }
   @JavascriptInterface public void frame(String id, String set, int i, String b64) {
-    Job j = cur; if (j == null || !j.id.equals(id) || j.over) return;
+    beat = SystemClock.elapsedRealtime(); Job j = cur; if (j == null || !j.id.equals(id) || j.over) return;
     try {
       byte[] b = Base64.decode(b64, Base64.DEFAULT); Bitmap p = BitmapFactory.decodeByteArray(b, 0, b.length); if (p == null) return;
       // half the memory of a full picture, with fine grain so the night sky stays smooth
@@ -95,6 +108,7 @@ final class Engine extends Web {
     } });
   }
   @JavascriptInterface public void failed(final String id, final String why) { MAIN.post(new Runnable() { public void run() { Job j = cur; if (j != null && j.id.equals(id)) finish(j, why, null); } }); }
+  @JavascriptInterface public void beat() { beat = SystemClock.elapsedRealtime(); }
   @JavascriptInterface public void haptic(String k) {}
   @JavascriptInterface public void changed(String k) {}
 
