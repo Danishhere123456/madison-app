@@ -34,7 +34,7 @@ for k,(ink,sub,sh,glass,line,panel,on,oi) in INK.items():
             s+=f'<TextView {WC} android:text="{p.capitalize()}" android:textSize="11.5dp" android:textColor="{ink}" android:fontFamily="{MED}" android:textStyle="bold" android:includeFontPadding="false" android:layout_marginTop="2dp"/><TextView android:id="@+id/w{i}" {WC} android:maxLines="1" android:textSize="10.5dp" android:textColor="{sub}" android:fontFamily="{MED}" android:includeFontPadding="false" android:layout_marginTop="1dp"/></LinearLayout>'
         return s+f'<ImageView android:id="@+id/shut" android:layout_width="38dp" android:layout_height="match_parent" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/shut_{k}" android:contentDescription="Close"/></LinearLayout>'
     def say(m):return f'<TextView android:id="@+id/say" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:layout_margin="{m}dp" android:background="@drawable/panel_{k}" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="9dp" android:paddingBottom="10dp" android:textSize="13dp" android:textColor="{ink}" android:fontFamily="{MED}" android:maxLines="4" android:ellipsize="end" android:visibility="gone"/>'
-    pic=f'<ImageView android:id="@+id/base" {MP} android:scaleType="fitXY"/><FrameLayout android:id="@+id/box" {MP}/><FrameLayout android:id="@+id/zones" {MP}/>'
+    pic=f'<ImageView android:id="@+id/base" {MP} android:scaleType="fitXY"/><FrameLayout android:id="@+id/box" {MP}/><FrameLayout android:id="@+id/fx" {MP}/><FrameLayout android:id="@+id/zones" {MP}/>'
     # The two halves of the two-page view keep straight edges where they meet: a widget that looks after its own outline is not rounded off by the home screen.
     own=lambda s:f'<FrameLayout {X} android:id="@android:id/background" android:clipToOutline="true" {MP}>{s.replace(" "+X,"")}</FrameLayout>'
     if k=='l':w('layout/view_right.xml',own(f'<FrameLayout {X} android:id="@+id/root" {MP}>{pic}{say(7)}</FrameLayout>'))
@@ -47,6 +47,50 @@ for k,(ink,sub,sh,glass,line,panel,on,oi) in INK.items():
 w('layout/frame.xml',f'<ImageView {X} android:id="@+id/pic" {MP} android:scaleType="fitXY"/>')
 w('layout/flip_loop.xml',f'<ViewFlipper {X} android:id="@+id/flip" {MP} android:autoStart="true" android:flipInterval="3200" android:inAnimation="@anim/in" android:outAnimation="@anim/out"/>')
 w('layout/flip_act.xml',f'<ViewFlipper {X} android:id="@+id/flip" {MP} android:autoStart="true" android:flipInterval="68"/>')
+# The lake in motion: a strip a quarter of the picture high. Its place is set in 128ths of the height, by showing or hiding spacers that weigh 64, 32, 16 and so on, so it always lines up with the picture however large the widget really is.
+sp=lambda c:''.join(f'<TextView android:id="@+id/{c}{n}" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="{n}" android:visibility="gone"/>' for n in(64,32,16,8,4,2,1))
+w('layout/flip_lake.xml',f'<LinearLayout {X} {MP} android:orientation="vertical">{sp("u")}<ViewFlipper android:id="@+id/flip" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="32" android:autoStart="true" android:flipInterval="100"/>{sp("d")}</LinearLayout>')
+# Weather and birds, drawn by the home screen itself at full smoothness: small endless drawings laid over the picture.
+import random
+AA='xmlns:aapt="http://schemas.android.com/aapt"'
+def anim(t,l):return f'<target android:name="{t}"><aapt:attr name="android:animation"><set>'+''.join(f'<objectAnimator android:propertyName="{pn}" android:duration="{d}" android:valueFrom="{a}" android:valueTo="{b}" android:valueType="{"pathType" if pn=="pathData" else "floatType"}" android:repeatCount="infinite" android:repeatMode="{m}" android:startOffset="{o}" android:interpolator="{i}"/>' for pn,a,b,d,m,o,i in l)+'</set></aapt:attr></target>'
+LIN='@android:anim/linear_interpolator';SOFT='@android:anim/accelerate_decelerate_interpolator'
+def fx(n,W_,H_,body,an):
+    w(f'drawable/{n}.xml',f'<animated-vector {X} {AA}><aapt:attr name="android:drawable"><vector android:width="{W_}dp" android:height="{H_}dp" android:viewportWidth="{W_}" android:viewportHeight="{H_}">{body}</vector></aapt:attr>{an}</animated-vector>')
+    w(f'layout/{n}.xml',f'<ProgressBar {X} {MP} android:indeterminate="true" android:indeterminateDrawable="@drawable/{n}" android:indeterminateTint="@null" android:maxWidth="4000dp" android:maxHeight="4000dp" android:minWidth="10dp" android:minHeight="10dp" android:background="@null" android:importantForAccessibility="no"/>')
+dot=lambda x,y,r:f'M{x-r:.1f},{y:.1f}a{r},{r} 0 1,0 {2*r},0a{r},{r} 0 1,0 -{2*r},0z'
+for tag,W_,H_ in(('w',360,218),('t',360,452)):
+    A_=W_*H_/78480
+    def fall(n,layers,shape,color,seed,sway=True,slant=0,stroke_=None):
+        R=random.Random(seed);b='';an=''
+        for k,(cnt,r,sec,al) in enumerate(layers):
+            pts=[(R.uniform(-14,W_+14),R.uniform(0,H_)) for _ in range(int(cnt*A_))];d=''.join(shape(x,y+o,r) for o in(0,-H_) for x,y in pts)
+            pa=f'android:strokeColor="{color}" android:strokeWidth="{r}" android:strokeAlpha="{al}" android:strokeLineCap="round"' if stroke_ else f'android:fillColor="{color}" android:fillAlpha="{al}"'
+            b+=f'<group android:name="s{k}"><group android:name="g{k}"><path android:pathData="{d}" {pa}/></group></group>';an+=anim(f'g{k}',[('translateY',0,H_,int(sec*1000*H_/218),'restart',0,LIN)])
+            if sway:an+=anim(f's{k}',[('translateX',-5-k*2,6+k*2,3100+900*k,'reverse',0,SOFT)])
+        fx(f'{n}_{tag}',W_,H_,b,an)
+    fall('fx_snow',[(34,.9,17,.75),(24,1.4,11,.9),(11,2.1,7.5,.95)],dot,'#FFFFFF',5);fall('fx_snow2',[(60,1.0,13,.8),(34,1.6,8.5,.9),(16,2.4,6,.95)],dot,'#FFFFFF',9)
+    line=lambda n:lambda x,y,r:f'M{x:.1f},{y:.1f}l-{n*.13:.1f},-{n}'
+    fall('fx_rain',[(46,.6,.95,.42),(24,.9,.62,.55)],line(9),'#DCE8F6',7,False,1,True);fall('fx_rain2',[(90,.7,.72,.5),(46,1.1,.46,.62)],line(13),'#DCE8F6',8,False,1,True)
+    # a few leaves in autumn, petals in spring, each on its own way down
+    for n,cols,z,pd in(('fx_leaf',['#E8862E','#CF4A2C','#F2B83C','#B8402A','#DD6F2B'],.8,'M0,-6C3,-5 5,-2 4.5,1C4,4 1.5,5.5 0,6C-1.5,5.5 -4,4 -4.5,1C-5,-2 -3,-5 0,-6Z'),('fx_petal',['#FFC6D8','#FFDFE9','#FFF4F7','#FFB0C9','#FFD3E1'],.7,'M0,-4C3,-4.5 4,-1 2.5,2C1.6,3.6 .6,4 0,3C-.6,4 -1.6,3.6 -2.5,2C-4,-1 -3,-4.5 0,-4Z')):
+        RR=random.Random(3);b='';an=''
+        for k in range(8 if tag=='w' else 14):
+            x=RR.uniform(10,W_-10);d_=int(RR.uniform(8,14)*1000*H_/218);b+=f'<group android:name="y{k}" android:translateX="{x:.0f}" android:translateY="-20"><group android:name="r{k}" android:scaleX="{z}" android:scaleY="{z}"><path android:pathData="{pd}" android:fillColor="{cols[k%5]}"/></group></group>'
+            an+=anim(f'y{k}',[('translateY',-14,H_+14,d_,'restart',int(RR.uniform(0,9000)),LIN),('translateX',f'{x-16:.0f}',f'{x+20:.0f}',int(RR.uniform(2300,3900)),'reverse',0,SOFT)])+anim(f'r{k}',[('rotation',-70,80,int(RR.uniform(1500,2900)),'reverse',0,SOFT),('scaleX',z,-z*.6,int(RR.uniform(1300,2500)),'reverse',0,SOFT)])
+        fx(f'{n}_{tag}',W_,H_,b,an)
+    # stars that twinkle at night, only high in the sky
+    RR=random.Random(12);b='';an=''
+    for k in range(7):
+        d=''
+        for _ in range(3 if tag=='w' else 4):
+            x,y,r=RR.uniform(6,W_-6),RR.uniform(4,H_*(.36 if tag=='w' else .44)),RR.uniform(1.3,2.7);q=r*.16;d+=f'M{x:.1f},{y-r:.1f}L{x+q:.2f},{y-q:.2f}L{x+r:.1f},{y:.1f}L{x+q:.2f},{y+q:.2f}L{x:.1f},{y+r:.1f}L{x-q:.2f},{y+q:.2f}L{x-r:.1f},{y:.1f}L{x-q:.2f},{y-q:.2f}Z'
+        b+=f'<path android:name="p{k}" android:pathData="{d}" android:fillColor="#FFF6DC" android:fillAlpha="0"/>';an+=anim(f'p{k}',[('fillAlpha',0,.95,1500+k*430,'reverse',k*350,SOFT)])
+    fx(f'fx_stars_{tag}',W_,H_,b,an)
+    # a line of white birds that crosses the sky now and then
+    UP='M-6.5,-3.6C-4.5,-4.6 -2,-2 0,0C2,-2 4.5,-4.6 6.5,-3.6C4.5,-3.4 2.4,-.6 0,1.5C-2.4,-.6 -4.5,-3.4 -6.5,-3.6Z';DN='M-6.2,3.2C-4.6,.4 -2.2,-.8 0,0C2.2,-.8 4.6,.4 6.2,3.2C4.4,1.6 2.2,1 0,1.6C-2.2,1 -4.4,1.6 -6.2,3.2Z';b='<group android:name="fly" android:translateX="-90" android:translateY="%d"><group android:name="bob">'%(H_*(.35 if tag=='w' else .42));an=''
+    for k in range(5):b+=f'<group android:translateX="{-k*15}" android:translateY="{(k%2)*2.4+k*1.1:.1f}" android:scaleX="{.78-.03*k:.2f}" android:scaleY="{.78-.03*k:.2f}"><path android:name="b{k}" android:pathData="{UP}" android:fillColor="#FFFFFF"/></group>';an+=anim(f'b{k}',[('pathData',UP,DN,430+k*17,'reverse',k*90,SOFT)])
+    fx(f'fx_birds_{tag}',W_,H_,b+'</group></group>',an+anim('fly',[('translateX',-20,W_*2.3,46000,'restart',2500,LIN)])+anim('bob',[('translateY',-4,5,5200,'reverse',0,SOFT)]))
 w('layout/zone.xml',f'<FrameLayout {X} android:id="@+id/pad" {MP}><TextView android:id="@+id/hit" {MP}/></FrameLayout>')
 for n,a,b in(('in',0,1),('out',1,0)):w(f'anim/{n}.xml',f'<alpha {X} android:fromAlpha="{a}" android:toAlpha="{b}" android:duration="1300" android:interpolator="@android:anim/linear_interpolator"/>')
 w('drawable/ic_add.xml',VEC+stroke('M12,5v14M5,12h14','#FF3A2608',2.6)+'</vector>');w('drawable/ic_mic.xml',VEC+stroke('M9,6a3,3 0 0,1 6,0v5a3,3 0 0,1 -6,0zM5.5,11.5a6.5,6.5 0 0,0 13,0M12,18v3','#FFFFFFFF',2.2)+'</vector>');w('drawable/ic_note.xml',VEC+stroke('M17.8,14.2A7.6,7.6 0 1,1 10.6,4.4a6,6 0 0,0 7.2,9.8z','#FFFFFFFF',2.2)+'</vector>')

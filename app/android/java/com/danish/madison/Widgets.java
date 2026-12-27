@@ -67,7 +67,7 @@ final class Widgets {
     if (!Wall.live(c)) return; AppWidgetManager m = AppWidgetManager.getInstance(c); boolean dark = "dark".equals(Store.get(c, "wallInk")), other = false; JSONObject o = new JSONObject(); try { int t = Store.p(c).getInt("wallTemp", -999); if (t > -999) o.put("temp", t); } catch (Exception e) { /* without */ }
     for (Class<?> k : new Class<?>[] {ViewWidget.class, LongWidget.class, LeftWidget.class, RightWidget.class, TaskWidget.class}) { int g = glass(c, k); int[] l = ids(c, k); if (g != 1) { other |= l.length > 0; continue; } for (int id : l) try {
       boolean pano = k == LeftWidget.class || k == RightWidget.class, tasks = k == TaskWidget.class; int[] s = size(c, id, 344, tasks ? 260 : 172); RemoteViews v = tasks ? tasks(c, id, s[1]) : view(c, id, s[0], s[1], dark, pano, k == RightWidget.class, o);
-      v.setViewVisibility(R.id.base, View.GONE); v.removeAllViews(R.id.box); if (!tasks) { v.removeAllViews(R.id.zones); RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); z.setViewPadding(R.id.pad, 0, 0, 0, 0); z.setOnClickPendingIntent(R.id.hit, find(c, id)); v.addView(R.id.zones, z); }
+      v.setViewVisibility(R.id.base, View.GONE); v.removeAllViews(R.id.box); if (!tasks) { v.removeAllViews(R.id.fx); v.removeAllViews(R.id.zones); RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); z.setViewPadding(R.id.pad, 0, 0, 0, 0); z.setOnClickPendingIntent(R.id.hit, find(c, id)); v.addView(R.id.zones, z); }
       if (tasks) { int p = (int) (3 * density(c)); v.setViewPadding(R.id.keep, p, p, p, p); } m.updateAppWidget(id, v); seen.add(id); if (tasks) m.notifyAppWidgetViewDataChanged(id, R.id.list);
     } catch (Exception e) { Store.note(c, "a clear widget", e); } }
     if (other && System.currentTimeMillis() - lastPaint > 240000) paint(c, false, null);
@@ -85,7 +85,10 @@ final class Widgets {
   static Engine.Job job(Context c, String kind, int[] widgets, int w, int h, boolean pano) {
     Engine.Job j = new Engine.Job(); j.kind = kind; j.widgets = widgets; j.h = h; j.pano = pano; j.gap = pano ? gap(c) : 0; j.w = pano ? 2 * w + j.gap : w; j.d = Math.min(3f, density(c)); if ("view".equals(kind)) { float[] f = fit(w, h, pano); j.left = f[4]; j.clear = f[5]; }
     // Android lets a widget hold one and a half screens of pictures: stay well inside that
-    Point s = screen(c); double room = 6.0 * s.x * s.y * .62, one = (pano ? 4.0 : 2.0) * w * h * j.d * j.d; if (one * 2 > room) { j.d *= (float) Math.sqrt(room / (one * 2)); one = room / 2; } j.frames = (int) Math.max(2, Math.min(4, room / one)); return j;
+    Point s = screen(c); double room = 6.0 * s.x * s.y * .62, one = (pano ? 4.0 : 2.0) * w * h * j.d * j.d; if (one * 2 > room) { float k = (float) Math.sqrt(room / (one * 2)); j.d *= k; one = room / 2; } j.frames = (int) Math.max(2, Math.min(4, room / one));
+    // the view: one sharp picture, and the rest of the room goes to the moving lake, two seconds and more of it
+    if ("view".equals(kind)) { j.frames = 1; double more = 6.0 * s.x * s.y * .86 - one, strip = one / 4 / (pano ? 2 : 1); int n = (int) (more / strip); if (n < 24) { j.soft = (float) Math.max(.66, Math.sqrt(n / 24.0)); n = (int) (more / (strip * j.soft * j.soft)); } j.lakes = Math.max(0, Math.min(26, n)); if (j.lakes < 8) j.lakes = 0; }
+    return j;
   }
   static List<Engine.Job> jobs(Context c) {
     List<Engine.Job> l = new ArrayList<Engine.Job>();
@@ -123,10 +126,11 @@ final class Widgets {
     AppWidgetManager m = AppWidgetManager.getInstance(c); List<Bitmap> pics; synchronized (j) { pics = new ArrayList<Bitmap>(act ? j.act : j.loop); } if (pics.isEmpty()) return;
     JSONObject out = new JSONObject(); String key = "out" + j.kind + j.pano; try { if (j.out != null) { out = new JSONObject(j.out); String keep = new JSONObject().put("ink", out.optString("ink")).put("parts", out.opt("parts")).put("temp", out.opt("temp")).toString(); Store.set(c, key, keep); Store.set(c, key + j.w + "x" + j.h, keep); } else { out = Store.obj(c, key + j.w + "x" + j.h); if (!out.has("ink")) out = Store.obj(c, key); } } catch (Exception e) { Store.note(c, "reading the picture's notes", e); }
     boolean dark = "dark".equals(out.optString("ink"));
+    if (j.widgets.length > 0 && glass(c, kind(c, j.widgets[0])) == 1) { glass(c); return; } // the live wallpaper came in the meantime
     for (int id : j.widgets) {
       boolean rt = j.pano && right(c, id); int page = j.pano ? (j.w - j.gap) / 2 : j.w; List<Bitmap> l = pics;
       if (j.pano) { l = new ArrayList<Bitmap>(); for (Bitmap b : pics) { int w = Math.round(b.getWidth() * (float) page / j.w); l.add(Engine.cut(b, rt ? b.getWidth() - w : 0, w, rt, round(c) / density(c) * w / page)); } }
-      RemoteViews v = "tasks".equals(j.kind) ? tasks(c, id, j.h) : view(c, id, page, j.h, dark, j.pano, rt, out); pictures(c, v, l, act);
+      RemoteViews v = "tasks".equals(j.kind) ? tasks(c, id, j.h) : view(c, id, page, j.h, dark, j.pano, rt, out); pictures(c, v, l, act); if (!act && !"tasks".equals(j.kind)) moving(c, v, j, rt, page, tall(page, j.h, j.pano), out.optJSONObject("air"));
       if (!"tasks".equals(j.kind)) { try { zones(c, v, id, page, j.h, rt ? page + j.gap : 0, out.optJSONObject("parts")); } catch (Exception e) { Store.note(c, "touch areas", e); } JSONArray say = act ? null : out.optJSONArray("say"); if (say != null && j.x >= 0 && (!j.pano || rt == j.x > .5f)) bubble(c, v, id, say, rt); }
       if (glass(c, kind(c, id)) == 2) { v.setTextViewText(R.id.say, "Tap once, and the lake comes to life right here"); v.setViewVisibility(R.id.say, View.VISIBLE); if (!rt) v.setViewVisibility(R.id.pill, View.GONE); }
       m.updateAppWidget(id, v); seen.add(id); if ("tasks".equals(j.kind)) m.notifyAppWidgetViewDataChanged(id, R.id.list);
@@ -138,6 +142,19 @@ final class Widgets {
     for (Bitmap b : l) { RemoteViews q = new RemoteViews(p, R.layout.frame); q.setImageViewBitmap(R.id.pic, b); f.addView(R.id.flip, q); }
     if (act) for (int i = 0; i < 30; i++) { RemoteViews q = new RemoteViews(p, R.layout.frame); q.setImageViewBitmap(R.id.pic, l.get(l.size() - 1)); f.addView(R.id.flip, q); }
     if (l.size() > 1) v.addView(R.id.box, f);
+  }
+  static final int[] UP = {R.id.u64, R.id.u32, R.id.u16, R.id.u8, R.id.u4, R.id.u2, R.id.u1}, DOWN = {R.id.d64, R.id.d32, R.id.d16, R.id.d8, R.id.d4, R.id.d2, R.id.d1};
+  /** What keeps moving by itself: the lake as a short film that runs round and round, and over it the weather, the birds or the stars. */
+  private static void moving(Context c, RemoteViews v, Engine.Job j, boolean rt, int page, boolean tall, JSONObject air) {
+    String p = c.getPackageName(); List<Bitmap> l; synchronized (j) { l = new ArrayList<Bitmap>(j.lake); }
+    if (l.size() >= 6) {
+      RemoteViews f = new RemoteViews(p, R.layout.flip_lake); int up = Math.max(0, Math.min(96, j.row)), down = 96 - up; for (int i = 0; i < 7; i++) { f.setViewVisibility(UP[i], (up & 64 >> i) != 0 ? View.INVISIBLE : View.GONE); f.setViewVisibility(DOWN[i], (down & 64 >> i) != 0 ? View.INVISIBLE : View.GONE); }
+      for (Bitmap b : l) { if (j.pano) { int w = Math.round(b.getWidth() * (float) page / j.w); b = Bitmap.createBitmap(b, rt ? b.getWidth() - w : 0, 0, w, b.getHeight()); } RemoteViews q = new RemoteViews(p, R.layout.frame); q.setImageViewBitmap(R.id.pic, b); f.addView(R.id.flip, q); }
+      v.addView(R.id.box, f);
+    }
+    v.removeAllViews(R.id.fx); if (air == null) return; String k = air.optString("falls"); boolean day = air.optInt("day") == 1, lots = air.optDouble("n") > .5;
+    int one = "snow".equals(k) ? lots ? tall ? R.layout.fx_snow2_t : R.layout.fx_snow2_w : tall ? R.layout.fx_snow_t : R.layout.fx_snow_w : "rain".equals(k) ? lots ? tall ? R.layout.fx_rain2_t : R.layout.fx_rain2_w : tall ? R.layout.fx_rain_t : R.layout.fx_rain_w : "fall".equals(k) ? tall ? R.layout.fx_leaf_t : R.layout.fx_leaf_w : "spring".equals(k) ? tall ? R.layout.fx_petal_t : R.layout.fx_petal_w : 0;
+    if (one != 0) v.addView(R.id.fx, new RemoteViews(p, one)); if (day && !"rain".equals(k) && !"snow".equals(k) && (!j.pano || rt)) v.addView(R.id.fx, new RemoteViews(p, tall ? R.layout.fx_birds_t : R.layout.fx_birds_w)); if (!day && air.optDouble("cloud") < 75) v.addView(R.id.fx, new RemoteViews(p, tall ? R.layout.fx_stars_t : R.layout.fx_stars_w));
   }
   private static RemoteViews view(Context c, int id, int w, int h, boolean dark, boolean pano, boolean rt, JSONObject out) {
     boolean tall = tall(w, h, pano); RemoteViews v = new RemoteViews(c.getPackageName(), rt ? R.layout.view_right : pano ? dark ? R.layout.view_left_d : R.layout.view_left_l : tall ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l);

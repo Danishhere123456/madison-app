@@ -175,6 +175,11 @@ def stress():
         if p:q=mid(p[0]);tap(q[0],q[1])
         say('after',k,'s asleep: opened in',round(t1-t0,1) if p else 'never')
 def onwall():return 'com.danish.madison' in sh("dumpsys wallpaper | grep -iE 'mWallpaperComponent|mCurrentWallpaper|component' | head -5")
+def loopfilm():
+    """The picture widgets by themselves, without the wallpaper: does the lake keep moving?"""
+    where('pill');shot('loop_left');time.sleep(20)
+    def do():time.sleep(9);swipe(1);time.sleep(9)
+    reel('loopfilm',24,do);home()
 def wallset():
     """Pick the live wallpaper the way a person does: Android's own page, then its button."""
     say(sh('am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT com.danish.madison/.Wall'));time.sleep(25);shot('wall_preview')
@@ -201,7 +206,7 @@ def slow(d,ms=1600):w,h=WH;sh(f'input swipe {int(w*(.88 if d>0 else .12))} {int(
 def wallfilm():
     home()
     def do():
-        w,h=WH;time.sleep(4);sh(f'input swipe {int(w*.5)} {int(h*.70)} {int(w*.42)} {int(h*.76)} 900');time.sleep(3);slow(1);time.sleep(3);tap(w*.24,h*.65);time.sleep(4);slow(-1);time.sleep(3)
+        w,h=WH;time.sleep(3);[(tap(w*u,h*.745),time.sleep(.5)) for u in(.3,.5,.62)];time.sleep(3);slow(1);time.sleep(3);tap(w*.24,h*.65);time.sleep(4);slow(-1);time.sleep(3)
     reel('wallfilm',34,do)
 def glass():
     """A touch through a clear widget, and its prayer label."""
@@ -209,6 +214,7 @@ def glass():
 def frame():
     """The live picture only inside the widget."""
     sh(f'am start -n {P}/.Main');time.sleep(6);say('settings',settings());hit('^In the widget$');time.sleep(4);shot('frame_settings');home();time.sleep(25);shot('frame_waiting')
+    where('pill') or where('say');shot('frame_hint')
     l=[mid(n) for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',l)
     if l:
         m=min(l,key=lambda m:m[2][1]);tap(m[0],m[1]);time.sleep(2);say('frame',prefs('wallFrame'));time.sleep(25);shot('frame_live')

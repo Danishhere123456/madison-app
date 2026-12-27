@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ProgressBar xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:indeterminate="true" android:indeterminateDrawable="@drawable/fx_snow2_w" android:indeterminateTint="@null" android:maxWidth="4000dp" android:maxHeight="4000dp" android:minWidth="10dp" android:minHeight="10dp" android:background="@null" android:importantForAccessibility="no"/>

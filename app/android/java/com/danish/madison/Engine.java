@@ -27,7 +27,7 @@ final class Engine extends Web {
   static final class Job {
     static int count; final String id = "j" + (++count);
     String kind; int[] widgets = {}; int w, h; float d; int frames = 6; boolean fresh, grow, pano; float x = -1, y = -1, left, clear; int star = -1, tries; long from, at = SystemClock.elapsedRealtime(); int gap;
-    final List<Bitmap> loop = new ArrayList<Bitmap>(), act = new ArrayList<Bitmap>(); String out; long actAt; boolean over; final List<Runnable> then = new ArrayList<Runnable>();
+    final List<Bitmap> loop = new ArrayList<Bitmap>(), act = new ArrayList<Bitmap>(), lake = new ArrayList<Bitmap>(); int lakes, row; float soft = 1; String out; long actAt; boolean over; final List<Runnable> then = new ArrayList<Runnable>();
     boolean lively() { return x >= 0 || grow || star >= 0; }
   }
   private static Engine it; private static long idle;
@@ -49,7 +49,7 @@ final class Engine extends Web {
     } }, 1200);
   }
   private void afresh(Job j) {
-    android.util.Log.i("Madison", "a new painter takes over"); j.tries++; synchronized (j) { j.loop.clear(); j.act.clear(); } j.actAt = 0; List<Job> rest = new ArrayList<Job>(line); line.clear(); cur = null; if (it == this) it = null; end();
+    android.util.Log.i("Madison", "a new painter takes over"); j.tries++; synchronized (j) { j.loop.clear(); j.act.clear(); j.lake.clear(); } j.actAt = 0; List<Job> rest = new ArrayList<Job>(line); line.clear(); cur = null; if (it == this) it = null; end();
     try { Engine n = new Engine(c); n.line.add(j); n.line.addAll(rest); it = n; } catch (Throwable e) { Store.note(c, "starting the painter again", e); cur = null; for (Runnable r : j.then) r.run(); for (Job q : rest) for (Runnable r : q.then) r.run(); Keep.free(); }
   }
   static boolean busy() { return it != null && (it.cur != null || !it.line.isEmpty()); }
@@ -68,7 +68,7 @@ final class Engine extends Web {
     if (!up || cur != null) return; cur = line.poll(); if (cur == null) { matter(1); Keep.free(); rest(); return; } matter(2); beat = SystemClock.elapsedRealtime(); watch(cur);
     final Job j = cur;
     try {
-      JSONObject o = new JSONObject().put("id", j.id).put("kind", j.kind).put("w", j.w).put("h", j.h).put("d", j.d).put("frames", j.frames).put("fresh", j.fresh).put("pano", j.pano).put("grow", j.grow).put("star", j.star).put("act", 12).put("left", j.left).put("clear", j.clear); j.from = SystemClock.elapsedRealtime();
+      JSONObject o = new JSONObject().put("id", j.id).put("kind", j.kind).put("w", j.w).put("h", j.h).put("d", j.d).put("frames", j.frames).put("fresh", j.fresh).put("pano", j.pano).put("grow", j.grow).put("star", j.star).put("act", 12).put("left", j.left).put("clear", j.clear).put("lake", j.lakes).put("soft", j.soft); j.from = SystemClock.elapsedRealtime();
       if (j.x >= 0) o.put("x", j.x).put("y", j.y).put("at", j.at);
       run("__job(" + JSONObject.quote(o.toString()) + ")");
     } catch (Exception e) { finish(j, "asking", e); return; }
@@ -94,7 +94,7 @@ final class Engine extends Web {
       byte[] b = Base64.decode(b64, Base64.DEFAULT); Bitmap p = BitmapFactory.decodeByteArray(b, 0, b.length); if (p == null) return;
       // half the memory of a full picture, with fine grain so the night sky stays smooth
       Bitmap q = Bitmap.createBitmap(p.getWidth(), p.getHeight(), Bitmap.Config.RGB_565); new Canvas(q).drawBitmap(p, 0, 0, new Paint(Paint.DITHER_FLAG | Paint.FILTER_BITMAP_FLAG)); p.recycle();
-      synchronized (j) { ("act".equals(set) ? j.act : j.loop).add(q); }
+      synchronized (j) { if ("lake".equals(set)) { j.row = i; j.lake.add(q); } else ("act".equals(set) ? j.act : j.loop).add(q); }
     } catch (Throwable e) { Store.note(c, "unpacking a picture", e); }
   }
   @JavascriptInterface public void ready(final String id, String set) { MAIN.post(new Runnable() { public void run() { Job j = cur; if (j != null && j.id.equals(id) && !j.over && !j.act.isEmpty()) { j.actAt = SystemClock.elapsedRealtime(); try { Widgets.show(c, j, true); } catch (Throwable e) { Store.note(c, "showing a touch", e); } } } }); }
