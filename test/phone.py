@@ -246,7 +246,7 @@ def quiet():
 def hushed():
     """The same, set before the app has ever run."""
     d=f'/data/data/{P}/shared_prefs';u=sh(f'stat -c %u /data/data/{P}').strip()
-    sh(f"mkdir -p {d}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"testQuiet\" value=\"true\" /></map>' > {d}/m.xml; chown -R {u}:{u} {d}; chmod 771 {d}; chmod 660 {d}/m.xml; restorecon -R {d}");say('quiet file:',sh(f'ls -laZ {d}; cat {d}/m.xml'))
+    sh(f"mkdir -p {d}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"testQuiet\" value=\"true\" /><string name=\"wallPages\">blind</string><int name=\"wallN\" value=\"3\" /></map>' > {d}/m.xml; chown -R {u}:{u} {d}; chmod 771 {d}; chmod 660 {d}/m.xml; restorecon -R {d}");say('quiet file:',sh(f'ls -laZ {d}; cat {d}/m.xml'))
 def where_(t):say(t,'pages',prefs('wallPages'),'mode',prefs('wallMode'),'move',prefs('wallMove'))
 def blindfull():
     home();where_('before');shot('blind_0');swipe(1);time.sleep(1.5);shot('blind_1');where_('after one swipe');swipe(-1);time.sleep(1.5);shot('blind_2');swipe(1);time.sleep(1.5);shot('blind_3')
