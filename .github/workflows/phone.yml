@@ -29,8 +29,14 @@ jobs:
           timeout 300 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
       - name: Walk through it
         run: PATH=$ANDROID_HOME/platform-tools:$PATH timeout 1900 python3 test/phone.py || true
+      - name: How it went
+        if: always()
+        run: |
+          free -m; df -h / | tail -1; tail -60 emu.log || true; dmesg 2>/dev/null | tail -5 || true; pgrep -af qemu | cut -c1-200 || echo "the phone is gone"
+          pip install -q pillow 2>/dev/null || true; python3 test/sheet.py || true
+          pkill -f qemu-system || true; sleep 3; curl -sS -m 20 -o /dev/null -w "github %{http_code}\n" https://github.com || true
       - name: Keep the pictures
         if: always()
         run: |
-          mkdir -p shots; tail -50 emu.log > shots/emu.txt || true; cd shots; git init -q; git checkout -q -b shots; git config user.name Claude; git config user.email noreply@anthropic.com; git add -A; git commit -qm "Run ${{ github.run_number }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots
+          mkdir -p shots; cp emu.log shots/emu.txt || true; cd shots; git init -q; git checkout -q -b shots; git config user.name Claude; git config user.email noreply@anthropic.com; git add -A; git commit -qm "Run ${{ github.run_number }}"
+          for i in 1 2 3 4; do timeout 60 git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots && break; sleep 10; done

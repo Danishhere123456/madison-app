@@ -27,7 +27,9 @@ def hit(t):
     n=find(t)
     if not n:say('NOT FOUND',t);return None
     m=mid(n);tap(m[0],m[1]);return m
+def alive():return 'device' in adb('get-state',t=10).decode() and 'ok' in sh('echo ok',t=20)
 def step(f):
+    if not alive():say('the phone is not answering before',f.__name__);return
     say('---',f.__name__,time.strftime('%T'))
     try:f()
     except Exception:say(traceback.format_exc())
@@ -37,7 +39,8 @@ def prefs(k):
 def install():
     adb('root');time.sleep(4);adb('wait-for-device');say(adb('install','-g','app/android/out/Madison.apk',t=200).decode());say(sh('getprop ro.build.version.release; wm size; wm density; dumpsys package com.google.android.webview | grep versionName | head -1; dumpsys package com.android.webview | grep versionName | head -1'));sh('logcat -c');sh('settings put system screen_off_timeout 1800000');sh('svc power stayon true')
 def first():
-    say(sh(f'am start -W -n {P}/.Main'));time.sleep(3);shot('app_3s');time.sleep(12);shot('app_15s')
+    shot('empty_home')
+    say(sh(f'am start -W -n {P}/.Main'));time.sleep(3);shot('app_3s');say('alive',alive());time.sleep(12);shot('app_15s');say('alive',alive());say(sh('logcat -d | grep -iE "danish|chromium|AndroidRuntime|lowmem|Fatal" | tail -40'))
 def touch():
     s=sh('wm size');w,h=map(int,re.findall(r'(\d+)x(\d+)',s)[-1]);say(w,h);global WH;WH=(w,h)
     tap(w*.72,h*.625);shot('building_tap');shot('building_tap_b');time.sleep(3);tap(w*.72,h*.625);time.sleep(.3);tap(w*.72,h*.625);time.sleep(1);shot('building_info');time.sleep(6);tap(w*.5,h*.75);shot('lake_tap')
