@@ -41,7 +41,7 @@ import org.json.JSONObject;
 /** The live wallpaper: the simulation itself, always running while the home screen is in sight and fast asleep otherwise. It is two screens wide and slides along with the pages.
  *  It fills the screen, or it runs only inside the frame of a widget; the widgets on top are then clear glass with the clocks, the prayers and the tasks. */
 public class Wall extends WallpaperService {
-  private static final List<En> ALL = new ArrayList<En>(); static final int COMMON = 4; private static long asked = -1; private static boolean was;
+  private static final List<En> ALL = new ArrayList<En>(); static final int COMMON = 4, CITY = 1030; /* the city's picture has this many points for each of its units */ static final float SHARP = 2.7f; private static long asked = -1; private static boolean was;
   /** Is it the wallpaper of this phone right now? */
   static boolean live(Context c) {
     long n = SystemClock.elapsedRealtime(); if (asked >= 0 && n - asked < 1500) return was; asked = n;
@@ -72,7 +72,7 @@ public class Wall extends WallpaperService {
   @Override public Engine onCreateEngine() { return new En(); }
 
   final class En extends Engine {
-    VirtualDisplay display; Presentation win; FrameLayout root, box; Eyes web; int W, H; boolean seen, band; Rect frame; float at; private long since; private final Runnable late = new Runnable() { public void run() { free = false; sight(); } }; private boolean free;
+    VirtualDisplay display; Presentation win; FrameLayout root, box; Eyes web; int W, H; boolean seen, band; float q = 2; Rect frame; float at; private long since; private final Runnable late = new Runnable() { public void run() { free = false; sight(); } }; private boolean free;
     /** off and step: what the home screen says. own: where the finger, or the slow drift, has taken the view, from 0 to 1. at page p. */
     float off, step, own; int p; private boolean heard, changed; private int gest, mute; private float dx, dy, from; private long wide, high; private ValueAnimator glide; private VelocityTracker pace; private BroadcastReceiver keys;
 
@@ -104,6 +104,8 @@ public class Wall extends WallpaperService {
       if (win == null) return; Context c = Wall.this; if (glide != null) glide.cancel(); if (web != null) { root.removeAllViews(); web.end(); web = null; }
       frame = null; band = false; int w = W < H ? W * 2 : (int) (W * 1.6f), h = H; JSONObject o = Store.obj(c, "wallFrame"); root.setBackground(paper());
       if (framed(c) && !isPreview()) { if (!o.has("w")) { tell2(); return; } frame = new Rect(o.optInt("x"), o.optInt("y"), o.optInt("x") + o.optInt("w"), o.optInt("y") + o.optInt("h")); at = (float) o.optDouble("page", 0); w = W + frame.width(); h = frame.height(); band = o.optBoolean("two") && !blind(c) && !drifting(c); }
+      // how large the city is: as tall as the frame has room for, and never larger than its picture is sharp. The scene is then as wide as the whole city, so that swiping shows all of it.
+      float den = c.getResources().getDisplayMetrics().density; q = Math.min(SHARP, Math.max(.62f, Math.min(1.25f, h / den * .0027f)) * den); if (!band) w = Math.max(w, (int) Math.ceil(CITY * q)); else q = Math.min(q, w / (float) CITY);
       web = new Eyes(win.getContext()); web.w.setBackgroundColor(frame != null ? Color.TRANSPARENT : 0xFF1B2350); box = new FrameLayout(win.getContext());
       FrameLayout.LayoutParams q = new FrameLayout.LayoutParams(frame == null || band ? w : frame.width(), h, Gravity.TOP | Gravity.LEFT); if (frame != null) q.topMargin = frame.top; q.rightMargin = -w; root.addView(box, q);
       if (frame != null && !band) { final float r = Widgets.round(c); box.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View v, Outline l) { l.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); } }); box.setClipToOutline(true); }
@@ -191,7 +193,7 @@ public class Wall extends WallpaperService {
     final class Eyes extends Web {
       Eyes(Context view) { super(Wall.this, view); }
       @Override void lost() { MAIN.post(new Runnable() { public void run() { if (web == Eyes.this) build(); } }); }
-      @JavascriptInterface public String wall() { try { float d = getResources().getDisplayMetrics().density; int wd = Math.round((frame != null ? frame.width() : W) / d), hd = Math.round((frame != null ? frame.height() : H) / d); float[] f = Widgets.fit(wd, frame != null ? hd : 172, frame == null || Widgets.two(c)); return new JSONObject().put("pano", true).put("band", frame != null).put("screen", W / d).put("wide", frame != null ? frame.width() / d : W / d).put("left", f[4]).put("clear", f[10]).put("round", band ? Widgets.round(c) / d : 0).put("clearBg", frame != null).put("saver", saving(c)).put("pace", Store.get(c, "wallPace")).toString(); } catch (Exception e) { return "{\"pano\":true}"; } }
+      @JavascriptInterface public String wall() { try { float d = getResources().getDisplayMetrics().density; int wd = Math.round((frame != null ? frame.width() : W) / d), hd = Math.round((frame != null ? frame.height() : H) / d); float[] f = Widgets.fit(wd, frame != null ? hd : 172, frame == null || Widgets.two(c)); return new JSONObject().put("pano", true).put("band", frame != null).put("screen", W / d).put("q", q).put("wide", frame != null ? frame.width() / d : W / d).put("left", f[4]).put("clear", f[10]).put("round", band ? Widgets.round(c) / d : 0).put("clearBg", frame != null).put("saver", saving(c)).put("pace", Store.get(c, "wallPace")).toString(); } catch (Exception e) { return "{\"pano\":true}"; } }
       /** A phone that cannot keep up: leave the finger to the home screen alone, so that nothing ever has to wait for the picture. A tap still counts. */
       @JavascriptInterface public void slow(final boolean on) { MAIN.post(new Runnable() { public void run() { setTouchEventsEnabled(!on || blind(c)); } }); }
       @JavascriptInterface public void up() { android.util.Log.i("Madison", "the live wallpaper runs"); MAIN.post(new Runnable() { public void run() { sight(); } }); }

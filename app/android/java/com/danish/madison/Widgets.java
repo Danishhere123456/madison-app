@@ -137,7 +137,7 @@ final class Widgets {
       if (j.pano) { l = new ArrayList<Bitmap>(); for (Bitmap b : pics) { int w = Math.round(b.getWidth() * (float) page / j.w); l.add(Engine.cut(b, rt ? b.getWidth() - w : 0, w, rt, round(c) / density(c) * w / page)); } }
       RemoteViews v = "tasks".equals(j.kind) ? tasks(c, id, j.h) : view(c, id, page, j.h, dark, j.pano, rt, out); pictures(c, v, l, act); if (!act && !"tasks".equals(j.kind)) moving(c, v, j, rt, page, tall(page, j.h, j.pano), out.optJSONObject("air"));
       if (!"tasks".equals(j.kind)) { try { zones(c, v, id, page, j.h, rt ? page + j.gap : 0, out.optJSONObject("parts")); } catch (Exception e) { Store.note(c, "touch areas", e); } JSONArray say = act ? null : out.optJSONArray("say"); if (say != null && j.x >= 0 && (!j.pano || rt == j.x > .5f)) bubble(c, v, id, say, rt); }
-      if (glass(c, kind(c, id)) == 2) { v.setTextViewText(R.id.say, "Tap once, and the lake comes to life right here"); v.setViewVisibility(R.id.say, View.VISIBLE); if (!rt) v.setViewVisibility(R.id.pill, View.GONE); }
+      if (glass(c, kind(c, id)) == 2) { v.setTextViewText(R.id.say, "Tap once, and the city comes to life right here"); v.setViewVisibility(R.id.say, View.VISIBLE); if (!rt) v.setViewVisibility(R.id.pill, View.GONE); }
       m.updateAppWidget(id, v); seen.add(id); if ("tasks".equals(j.kind)) m.notifyAppWidgetViewDataChanged(id, R.id.list);
     }
   }
@@ -194,7 +194,7 @@ final class Widgets {
   /** Where to touch: the sky, the water and the land in squares, and over them each building, bird and thing on the shore. */
   private static void zones(Context c, RemoteViews v, int id, int w, int h, int off, JSONObject o) throws Exception {
     v.removeAllViews(R.id.zones); if (glass(c, kind(c, id)) == 2) { RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); z.setViewPadding(R.id.pad, 0, 0, 0, 0); z.setOnClickPendingIntent(R.id.hit, find(c, id)); v.addView(R.id.zones, z); return; } if (o == null) return; double wy = o.optDouble("wy", h * .6), land = o.optDouble("land", h * .8); int n = 0; double[][] rows = {{0, wy / 3}, {wy / 3, wy * 2 / 3}, {wy * 2 / 3, wy}, {land, h}}; // the lake is left alone: a touch does not move the water here
-    for (double[] r : rows) for (int i = 0; i < 6; i++) n = zone(c, v, id, n, w, h, i * w / 6.0, r[0], w / 6.0, r[1] - r[0]);
+    for (double[] r : rows) if (r[1] - r[0] > 2) for (int i = 0; i < 6; i++) n = zone(c, v, id, n, w, h, i * w / 6.0, r[0], w / 6.0, r[1] - r[0]);
     JSONArray a = o.optJSONArray("parts"); for (int i = 0; a != null && i < a.length() && n < 78; i++) { JSONArray p = a.getJSONArray(i); double x = p.getDouble(1) - off, y = p.getDouble(2), pw = p.getDouble(3), ph = p.getDouble(4); if (x + pw / 2 < 0 || x + pw / 2 > w || y + ph / 2 > h) continue; n = zone(c, v, id, n, w, h, x, y, pw, ph); }
   }
   private static int zone(Context c, RemoteViews v, int id, int n, int w, int h, double x, double y, double pw, double ph) {

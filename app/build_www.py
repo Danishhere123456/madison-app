@@ -10,7 +10,7 @@ open(O+'app.js','w').write('(()=>{'+common+rd(A+'js/ui.js')+'})();');open(O+'eng
 for n in('index.html','engine.html','wall.html','app.css'):shutil.copy(A+n,O+n)
 X='/tmp/npmf/';shutil.copy(X+'x_fontsource-instrument-serif-6.0.0.tgz/package/files/instrument-serif-latin-400-normal.woff2',O+'fonts/serif.woff2');shutil.copy(X+'x_fontsource-variable-inter-6.0.0.tgz/package/files/inter-latin-wght-normal.woff2',O+'fonts/inter.woff2')
 W='/home/claude/madison/webp/';n=0
-for p in glob.glob(W+'far_*.webp')+glob.glob(W+'phone*_*.webp')+glob.glob(W+'clouds_*.webp'):
+for p in glob.glob(W+'far_*.webp')+glob.glob(W+'city_*.webp')+glob.glob(W+'phone*_*.webp')+glob.glob(W+'clouds_*.webp'):
     q=O+'img/'+os.path.basename(p)
     if not os.path.exists(q) or os.path.getmtime(q)<os.path.getmtime(p):shutil.copy2(p,q)
     n+=1
