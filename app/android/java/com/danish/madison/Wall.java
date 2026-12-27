@@ -125,6 +125,8 @@ public class Wall extends WallpaperService {
       Eyes(Context view) { super(Wall.this, view); }
       @Override void lost() { MAIN.post(new Runnable() { public void run() { if (web == Eyes.this) build(); } }); }
       @JavascriptInterface public String wall() { try { float d = getResources().getDisplayMetrics().density; int wd = Math.round((frame != null ? frame.width() : W) / d), hd = Math.round((frame != null ? frame.height() : H) / d); float[] f = Widgets.fit(wd, frame != null ? hd : 172, pano); return new JSONObject().put("pano", pano).put("band", frame != null).put("screen", W / d).put("wide", frame != null ? frame.width() / d : W / d).put("left", f[4]).put("clear", f[5]).put("round", frame != null ? Widgets.round(c) / d : 0).put("clearBg", frame != null).toString(); } catch (Exception e) { return "{\"pano\":true}"; } }
+      /** A phone that cannot keep up: leave the finger to the home screen alone, so that nothing ever has to wait for the picture. A tap still counts. */
+      @JavascriptInterface public void slow(final boolean on) { MAIN.post(new Runnable() { public void run() { setTouchEventsEnabled(!on); } }); }
       @JavascriptInterface public void up() { android.util.Log.i("Madison", "the live wallpaper runs"); }
       @JavascriptInterface public void look(final String ink, final String tones, final int temp) { MAIN.post(new Runnable() { public void run() {
         String t = ink + tones + temp; if (t.equals(Store.get(c, "wallLook"))) return; Store.p(c).edit().putString("wallLook", t).putString("wallTones", tones).putString("wallInk", ink).putInt("wallTemp", temp).apply(); colours(); if (!isPreview() && live(c)) Widgets.glass(c);
