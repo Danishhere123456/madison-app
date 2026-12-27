@@ -138,7 +138,7 @@ public class Wall extends WallpaperService {
     private void learn(String s) { Store.set(Wall.this, "wallPages", s); }
     @Override public void onOffsetsChanged(float x, float y, float xs, float ys, int px, int py) {
       Context c = Wall.this; if ("finger".equals(how(c)) || Store.p(c).getBoolean("testQuiet", false)) return; boolean moved = heard && Math.abs(x - off) > .002f; heard = true; off = x; step = xs; long n = SystemClock.uptimeMillis();
-      if (moved && (gest == 1 || n - wide < 1500)) { changed = true; if (!"told".equals(Store.get(c, "wallPages"))) { boolean was = blind(c) || drifting(c); learn("told"); if (was) { if (glide != null) glide.cancel(); if (frame != null) { Store.p(c).edit().remove("wallFrame").apply(); build(); Widgets.paint(c, false, null); return; } } // now that pages are known, the widget has to be found once more } }
+      if (moved && (gest == 1 || n - wide < 1500)) { changed = true; if (!"told".equals(Store.get(c, "wallPages"))) { boolean was = blind(c) || drifting(c); learn("told"); if (was) { if (glide != null) glide.cancel(); if (frame != null) { Store.p(c).edit().remove("wallFrame").apply(); build(); Widgets.paint(c, false, null); return; } } /* now that pages are known, the widget has to be found once more */ } }
       // some say it only when you come back: enough to know where you are
       else if (moved && blind(c) && !drifting(c) && xs > .01f && xs < .99f) go(Math.round(x / xs));
       place(); if (n - sent > 150) { sent = n; sight(); }
