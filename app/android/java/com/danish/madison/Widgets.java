@@ -67,7 +67,7 @@ final class Widgets {
     if (!Wall.live(c)) return; AppWidgetManager m = AppWidgetManager.getInstance(c); boolean dark = "dark".equals(Store.get(c, "wallInk")), other = false; JSONObject o = new JSONObject(); try { int t = Store.p(c).getInt("wallTemp", -999); if (t > -999) o.put("temp", t); } catch (Exception e) { /* without */ }
     for (Class<?> k : new Class<?>[] {ViewWidget.class, LongWidget.class, LeftWidget.class, RightWidget.class, TaskWidget.class}) { int g = glass(c, k); int[] l = ids(c, k); if (g != 1) { other |= l.length > 0; continue; } for (int id : l) try {
       boolean pano = k == LeftWidget.class || k == RightWidget.class, tasks = k == TaskWidget.class; int[] s = size(c, id, 344, tasks ? 260 : 172); RemoteViews v = tasks ? tasks(c, id, s[1]) : view(c, id, s[0], s[1], dark, pano, k == RightWidget.class, o);
-      v.setViewVisibility(R.id.base, View.GONE); v.removeAllViews(R.id.box); if (!tasks) { v.removeAllViews(R.id.fx); v.removeAllViews(R.id.zones); RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); z.setViewPadding(R.id.pad, 0, 0, 0, 0); z.setOnClickPendingIntent(R.id.hit, find(c, id)); v.addView(R.id.zones, z); }
+      v.setViewVisibility(R.id.base, View.GONE); v.removeAllViews(R.id.box); if (!tasks) { v.setViewVisibility(R.id.say, View.GONE); v.removeAllViews(R.id.fx); v.removeAllViews(R.id.zones); RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); z.setViewPadding(R.id.pad, 0, 0, 0, 0); z.setOnClickPendingIntent(R.id.hit, find(c, id)); v.addView(R.id.zones, z); }
       if (tasks) { int p = (int) (3 * density(c)); v.setViewPadding(R.id.keep, p, p, p, p); } m.updateAppWidget(id, v); seen.add(id); if (tasks) m.notifyAppWidgetViewDataChanged(id, R.id.list);
     } catch (Exception e) { Store.note(c, "a clear widget", e); } }
     if (other && System.currentTimeMillis() - lastPaint > 240000) paint(c, false, null);
@@ -158,7 +158,7 @@ final class Widgets {
   }
   private static RemoteViews view(Context c, int id, int w, int h, boolean dark, boolean pano, boolean rt, JSONObject out) {
     boolean tall = tall(w, h, pano); RemoteViews v = new RemoteViews(c.getPackageName(), rt ? R.layout.view_right : pano ? dark ? R.layout.view_left_d : R.layout.view_left_l : tall ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l);
-    if (rt) return v; over(c, v, id, w, dark); float[] f_ = fit(w, h, pano); size(v, f_[0], R.id.t1, R.id.t2); size(v, f_[1], R.id.day); size(v, f_[2], R.id.a1, R.id.a2); size(v, f_[3], R.id.n1, R.id.n2);
+    if (rt) { v.setViewVisibility(R.id.say, View.GONE); return v; } over(c, v, id, w, dark); float[] f_ = fit(w, h, pano); size(v, f_[0], R.id.t1, R.id.t2); size(v, f_[1], R.id.day); size(v, f_[2], R.id.a1, R.id.a2); size(v, f_[3], R.id.n1, R.id.n2);
     v.setTextViewText(R.id.n1, "Madison" + (out.isNull("temp") ? "" : ", " + out.optInt("temp") + "\u00b0F")); String city = Store.obj(c, "madSet").optString("city", "Lahore"), f = "'" + city + ",' EEEE"; v.setCharSequence(R.id.n2, "setFormat12Hour", f); v.setCharSequence(R.id.n2, "setFormat24Hour", f);
     PendingIntent open = open(c, false); v.setOnClickPendingIntent(R.id.head, open); v.setOnClickPendingIntent(R.id.clocks, open); return v;
   }
