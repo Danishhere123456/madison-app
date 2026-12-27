@@ -45,22 +45,32 @@ def first():
 def touch():
     s=sh('wm size');w,h=map(int,re.findall(r'(\d+)x(\d+)',s)[-1]);say(w,h);global WH;WH=(w,h)
     tap(w*.72,h*.625);shot('building_tap');shot('building_tap_b');time.sleep(3);tap(w*.72,h*.625);time.sleep(.3);tap(w*.72,h*.625);time.sleep(1);shot('building_info');time.sleep(6);tap(w*.5,h*.75);shot('lake_tap')
+def main():
+    """The app's own screen with nothing open over it."""
+    for _ in range(5):
+        l=ui();t=[n['text'] for n in l]
+        if 'Settings' in t and 'Tasks' in t and 'Close' not in t:return True
+        c=[n for n in l if n['text']=='Close']
+        if c:m=mid(c[0]);tap(m[0],m[1])
+        else:sh(f'am start -n {P}/.Main')
+        time.sleep(2.5)
+    say('main not reached',t[:12]);return False
 def prayers():
-    n=[x for x in ui() if re.search('^(Isha|Fajr|Maghrib|Asr|Dhuhr) .*(left|at|in) ',x.get('text','')+x.get('content-desc','')+' ')];say([(x['text'],x['content-desc'],x['bounds']) for x in n][:6])
-    if n:m=mid(n[0]);tap(m[0],m[1]);time.sleep(1.5);shot('prayers_open');sh('input keyevent 4');time.sleep(1)
+    main();n=[x for x in ui() if re.search('^(Isha|Fajr|Maghrib|Asr|Dhuhr)\\b.*(left|at|in)',x['text'])];say([(x['text'],x['bounds']) for x in n])
+    if n:m=mid(n[0]);tap(m[0],m[1]);time.sleep(1.5);shot('prayers_open');tap(WH[0]*.5,WH[1]*.45);time.sleep(1)
 def tasks():
-    hit('^Tasks');time.sleep(2);shot('tasks_open');hit('^Add tasks$');time.sleep(2.5);shot('tasks_keyboard')
-    sh('input text "buy%smilk%sand%seggs%stomorrow,%scall%smom%sat%s5pm%salso%sfinish%sthe%schem%slab%sreport%sby%smonday%sand%sum%slaundry"');time.sleep(2);shot('tasks_typed');hit('^Add$');time.sleep(2);shot('tasks_added');sh('input keyevent 4');time.sleep(2);shot('tasks_after_back');say('tasks saved:',prefs('tasks'))
+    main();hit('^Tasks$');time.sleep(2);e=[n for n in ui() if 'EditText' in n['class']];say('box',[n['bounds'] for n in e])
+    if e:m=mid(e[0]);tap(m[0],m[1])
+    time.sleep(3);shot('tasks_keyboard');sh('input text "buy%smilk%sand%seggs%stomorrow,%scall%smom%sat%s5pm%salso%sfinish%sthe%schem%slab%sreport%sby%smonday%sand%sum%slaundry"');time.sleep(2);shot('tasks_typed');hit('^Add$');time.sleep(2);shot('tasks_added');say('tasks saved:',(prefs('tasks') or '')[:700])
 def widgets():
-    for k in('Add the view','left half','right half','Add the tasks'):
-        if not find('^Settings$'):sh(f'am start -n {P}/.Main');time.sleep(4)
-        if not find('Add the view'):hit('^Settings$');time.sleep(2)
-        if k=='Add the view':shot('settings')
-        hit(k);time.sleep(4);shot('pin_'+k.split()[-1]);b=find('^Add to home screen$|^Add automatically$|id/button1$')
+    for k,t in(('view','^Add the view'),('left','^Add the two-page view, left'),('right','^Add the two-page view, right'),('tasks','^Add the tasks')):
+        if not find(t):main();hit('^Settings$');time.sleep(2)
+        if k=='view':shot('settings')
+        hit(t);time.sleep(4);shot('pin_'+k);b=find('^Add to home screen$|^Add automatically$|id/button1$')
         if b:m=mid(b);tap(m[0],m[1])
         else:say('no dialog',[(x['text'],x['content-desc']) for x in ui() if x['text'] or x['content-desc']][:20])
-        time.sleep(4)
-    sh('input keyevent 3');time.sleep(3);shot('home_first');time.sleep(25);shot('home_30s');say(sh('dumpsys appwidget | grep -A3 madison | head -60'))
+        time.sleep(5)
+    sh('input keyevent 3');time.sleep(3);shot('home_first');time.sleep(25);shot('home_30s');say(sh('dumpsys appwidget | grep -B1 -A8 "hostId=" | grep -A8 -i danish | head -40'));say('last error noted by the app:',prefs('lastError'))
 def swipe(d):
     w,h=WH;sh(f'input swipe {int(w*(.85 if d>0 else .15))} {int(h*.62)} {int(w*(.15 if d>0 else .85))} {int(h*.62)} 250');time.sleep(2)
 def pages():
@@ -106,4 +116,5 @@ def alert():
         t=int(q[0])/1000-6;say('set clock to',time.ctime(t),sh(f'date @{int(t)}'));sh('am broadcast -a android.intent.action.TIME_SET');time.sleep(14);sh('cmd statusbar expand-notifications');time.sleep(2);shot('prayer_alert');say(sh('dumpsys notification --noredact | grep -A25 "pkg='+P+'" | grep -E "title|text|channel" | head'));sh('cmd statusbar collapse');time.sleep(12);shot('home_after_alert')
 def report():
     say('last error noted by the app:',prefs('lastError'));say(sh(f'dumpsys meminfo {P} | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | head'));l=sh('logcat -d -v time',t=60);open('shots/logcat.txt','w').write('\n'.join(x for x in l.split('\n') if re.search('AndroidRuntime|ANR|madison|Madison|chromium|RemoteViews|AppWidget|appwidget|BroadcastQueue|FATAL',x))[-400000:]);say('crashes:',l.count('FATAL EXCEPTION'),'ANR:',l.count('ANR in '))
-for f in(install,first,prayers,tasks,widgets,pages,wtouch,wtasks,report,refresh,alert,report):step(f)
+PARTS=open('test/parts.txt').read().split()
+for f in PARTS:step(globals()[f])
