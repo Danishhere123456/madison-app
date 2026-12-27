@@ -63,19 +63,32 @@ def tasks():
     at(339,85);time.sleep(3);at(150,149);time.sleep(4);shot('tasks_keyboard')
     [(sh(f'input text "{x}"'),time.sleep(2)) for x in('buy%smilk%sand%seggs%s','tomorrow,%scall%smom%s','at%s5pm%salso%sfinish%s','the%schem%slab%sreport%s','by%smonday%sand%sum%s','laundry')];time.sleep(5);shot('tasks_typed');sh('input keyevent 66');time.sleep(3);shot('tasks_added');say('tasks saved:',(prefs('tasks') or '')[:700])
     sh('input keyevent 4');time.sleep(2);sh('input keyevent 4');time.sleep(3);shot('tasks_closed')
+def has(k):return len(re.findall(r'provider=ProviderId\{user:0, app:\d+, cmp:ComponentInfo\{'+P+'/'+P+r'\.'+k+r'\}\}',sh('dumpsys appwidget')))
+def dialog():return 'AddItemActivity' in sh('dumpsys activity activities | grep -i resumed')
 def widgets():
-    for k,y in(('left',279),('tasks',383),('right',331),('view',175),('long',227)):
-        sh(f'am start -n {P}/.Main');time.sleep(3)
-        if k=='left':at(393,85);time.sleep(3);shot('settings')
-        at(150,y);time.sleep(5);shot('pin_'+k);at(330,897);time.sleep(5)
-    sh('input keyevent 3');time.sleep(45);shot('home');say('last error noted by the app:',prefs('lastError'))
+    time.sleep(15);at(393,85);time.sleep(6);shot('settings')
+    for k,y in(('Left',279),('Task',383),('Right',331),('View',175),('Long',227)):
+        for go in range(4):
+            if not dialog():
+                sh(f'am start -n {P}/.Main');time.sleep(4);at(150,y)
+                for _ in range(6):
+                    time.sleep(2)
+                    if dialog():break
+            if not dialog():continue
+            time.sleep(2);at(330,897);time.sleep(6)
+            if not dialog():break
+        say(k,'tries',go+1,'placed',has(k+'Widget'))
+    sh('input keyevent 3');time.sleep(50);shot('home');say('last error noted by the app:',prefs('lastError'))
 def swipe(d):
     w,h=WH;sh(f'input swipe {int(w*(.85 if d>0 else .15))} {int(h*.62)} {int(w*(.15 if d>0 else .85))} {int(h*.62)} 250');time.sleep(2)
+def home():
+    for _ in range(2):sh('input keyevent 3');time.sleep(1.5)
 def pages():
-    for i in range(5):swipe(-1)
-    for i in range(5):shot(f'page_{i}');swipe(1)
+    home()
+    for i in range(4):shot(f'page_{i}');swipe(1)
     for i in range(5):swipe(-1)
 def where(rid):
+    home()
     for i in range(5):
         l=[n for n in ui() if n.get('resource-id','').endswith(':id/'+rid) and n.get('package')!='x']
         if l:return l
@@ -92,7 +105,7 @@ def wtouch():
         if z:q=mid(z[0]);tap(q[0],q[1]);time.sleep(2);shot('widget_five_shut')
 def film():
     """Two taps on the Capitol on the right-hand page, one on the lake, one on the pavilion, all on film."""
-    for i in range(5):swipe(-1)
+    home()
     for i in range(4):
         l=ui();r=[n for n in l if n['resource-id'].endswith(':id/root')];p=[mid(n)[2] for n in l if n['resource-id'].endswith((':id/day',':id/list',':id/none',':id/greet'))]
         r=[mid(n)[2] for n in r];r=[q for q in r if not any(q[0]<=k[0]<=q[2] and q[1]<=k[1]<=q[3] for k in p)]
@@ -105,7 +118,7 @@ def film():
     v.wait(timeout=60);time.sleep(2);adb('pull','/data/local/tmp/v.mp4','shots/touch.mp4',t=60)
 def seam():
     """Slowly from the left page to the right one and back, on film."""
-    for i in range(5):swipe(-1)
+    home()
     for i in range(4):
         if any(n['resource-id'].endswith(':id/pill') for n in ui()):break
         swipe(1)
