@@ -52,7 +52,7 @@ final class Widgets {
   /** Letter sizes that fill a widget of this size: clock, date, am and pm, place; the room the words take, across and down; then the temperatures, what they feel like, how far the clocks step down for that, whether the short words have to do, and where the prayer label under it all ends. */
   static float[] fit(int w, int h, boolean pano) {
     float s = tall(w, h, pano) ? Math.min((w - 34) / 6.5f, (.40f * h - 38) / 1.17f) : Math.min((.62f * w - 14) / 6.4f, (.42f * h - 36) / 1.17f); s = Math.max(22, Math.min(52, s));
-    float day = Math.max(12, Math.min(17, s * .42f)), low = Math.max(10.5f, Math.min(14, s * .38f)); float left = 24 + 6.4f * s, end = tall(w, h, pano) ? 18 : 14, a = Math.max(10, Math.min(day, (w - 2 * end - day * 9.7f - 10) / 6.4f)), room = w - left - end - 4, b = Math.max(10.5f, a * .82f), down = 0, brief = 0;
+    float day = Math.max(12, Math.min(17, s * .42f)), low = Math.max(10.5f, Math.min(14, s * .38f)); float left = 24 + 6.4f * s, end = tall(w, h, pano) ? 18 : 14, a = Math.max(10, Math.min(day, (w - 2 * end - day * 11.4f - 10) / 6.4f)), room = w - left - end - 4, b = Math.max(10.5f, a * .82f), down = 0, brief = 0;
     if (room < b * 7.7f) { if (room >= 10.5f * 7.7f) b = room / 7.7f; else if (room >= 10.5f * 5.7f) { brief = 1; b = Math.min(b, room / 5.7f); } else down = Math.round(b * 1.2f + 1); }
     return new float[] {s, day, s * .36f, low, left, 26 + day * 1.2f + s * 1.17f + low * 1.2f + down, a, b, down, brief, 26 + day * 1.2f + s * 1.17f + low * 1.2f + down + (tall(w, h, pano) ? 43 : 34)};
   }
