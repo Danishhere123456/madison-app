@@ -62,12 +62,12 @@ final class Widgets {
   /** The widget the live picture belongs in, when it does not fill the whole screen: the two halves, else the wide one, else the long one. */
   static Class<?>[] home(Context c) { return two(c) ? new Class<?>[] {LeftWidget.class, RightWidget.class} : ids(c, ViewWidget.class).length > 0 ? new Class<?>[] {ViewWidget.class} : new Class<?>[] {LongWidget.class}; }
   /** 0: this widget paints its own picture. 1: it is clear, and the live wallpaper shows through. 2: it still has to be touched once, so that the live picture knows where it is. */
-  static int glass(Context c, Class<?> k) { if (!Wall.live(c)) return 0; if (!Wall.framed(c)) return 1; if (k == TaskWidget.class) return 0; for (Class<?> h : home(c)) if (h == k) return Store.obj(c, "wallFrame").optString("for").equals(home(c)[0].getSimpleName()) ? 1 : 2; return 0; }
+  static int glass(Context c, Class<?> k) { if (k == TaskWidget.class) return 1; /* the list is only its own see-through sheet, over whatever wallpaper there is */ if (!Wall.live(c)) return 0; if (!Wall.framed(c)) return 1; for (Class<?> h : home(c)) if (h == k) return Store.obj(c, "wallFrame").optString("for").equals(home(c)[0].getSimpleName()) ? 1 : 2; return 0; }
   static Class<?> kind(Context c, int id) { for (Class<?> k : new Class<?>[] {ViewWidget.class, LongWidget.class, LeftWidget.class, RightWidget.class, TaskWidget.class}) for (int i : ids(c, k)) if (i == id) return k; return ViewWidget.class; }
   /** Bring the clear ones up to date. They need no painting, so this is quick. */
   static void glass(Context c) {
-    if (!Wall.live(c)) return; AppWidgetManager m = AppWidgetManager.getInstance(c); boolean dark = "dark".equals(Store.get(c, "wallInk")), other = false; JSONObject o = new JSONObject(); try { o.put("temps", new JSONArray(Store.get(c, "wallTemps"))); } catch (Exception e) { /* without */ }
-    for (Class<?> k : new Class<?>[] {ViewWidget.class, LongWidget.class, LeftWidget.class, RightWidget.class, TaskWidget.class}) { int g = glass(c, k); int[] l = ids(c, k); if (g != 1) { other |= l.length > 0; continue; } for (int id : l) try {
+    boolean live = Wall.live(c); if (!live && ids(c, TaskWidget.class).length == 0) return; AppWidgetManager m = AppWidgetManager.getInstance(c); boolean dark = "dark".equals(Store.get(c, "wallInk")), other = false; JSONObject o = new JSONObject(); try { o.put("temps", new JSONArray(Store.get(c, "wallTemps"))); } catch (Exception e) { /* without */ }
+    for (Class<?> k : new Class<?>[] {ViewWidget.class, LongWidget.class, LeftWidget.class, RightWidget.class, TaskWidget.class}) { if (!live && k != TaskWidget.class) continue; int g = glass(c, k); int[] l = ids(c, k); if (g != 1) { other |= l.length > 0; continue; } for (int id : l) try {
       boolean pano = k == LeftWidget.class || k == RightWidget.class, tasks = k == TaskWidget.class; int[] s = size(c, id, 344, tasks ? 260 : 172); RemoteViews v = tasks ? tasks(c, id, s[1]) : view(c, id, s[0], s[1], dark, pano, k == RightWidget.class, o);
       v.setViewVisibility(R.id.base, View.GONE); v.removeAllViews(R.id.box); if (!tasks) { v.setViewVisibility(R.id.say, View.GONE); v.removeAllViews(R.id.fx); v.removeAllViews(R.id.zones); RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); z.setViewPadding(R.id.pad, 0, 0, 0, 0); z.setOnClickPendingIntent(R.id.hit, find(c, id)); v.addView(R.id.zones, z); }
       if (tasks) { int p = (int) (3 * density(c)); v.setViewPadding(R.id.keep, p, p, p, p); } m.updateAppWidget(id, v); seen.add(id); if (tasks) m.notifyAppWidgetViewDataChanged(id, R.id.list);
@@ -214,7 +214,7 @@ final class Widgets {
     v.setOnClickPendingIntent(R.id.top, open(c, true)); v.setOnClickPendingIntent(R.id.mic, quick(c, true)); v.setOnClickPendingIntent(R.id.plus, quick(c, false)); return v;
   }
   static String count(Context c) { List<JSONObject> l = Store.tasks(c); int n = Store.left(l), k = l.size() - n; return n > 0 ? n + " to do" + (k > 0 ? ", " + k + " done" : "") : k > 0 ? "all " + k + " done" : ""; }
-  /** The list has changed: show it at once, then let a flower grow. */
+  /** The list has changed: show it at once. */
   static void list(Context c) {
     try { AppWidgetManager m = AppWidgetManager.getInstance(c); for (int id : ids(c, TaskWidget.class)) { RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.tasks); v.setTextViewText(R.id.count, count(c)); m.partiallyUpdateAppWidget(id, v); m.notifyAppWidgetViewDataChanged(id, R.id.list); } } catch (Exception e) { Store.note(c, "task list", e); }
   }

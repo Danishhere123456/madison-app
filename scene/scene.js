@@ -388,7 +388,7 @@ function makeMadison(cv,read,load,ready,slots,PH=null){
     if(mirNew){mir.x.setTransform(1,0,0,1,0,0);mir.x.globalAlpha=1;mir.x.drawImage(mirB.cn,0,0)}
     if(water&&water.ok){const zz=Math.min(D,2)*ql,sg=sightOf();if(mirNew||!lakeU)lakeU=waterLook(t,wx,wh,e);lakeU.T=t;lakeU.see=sg&&!mirNew?[sg[0]/W,sg[1]/W,1]:null;lakeU.rest=sim.loud<=1e-5;try{water.draw(mir.cn,lakeU,Math.round(W*zz),Math.round(wh*zz),mirNew)}catch(err){water=false;lake.style.visibility='hidden'}}
     if(!water&&mirNew)plain(c,t,p,wh,gst,fz);mirNew=false;if(!isReady){isReady=true;ready()}}
-  const skyMs=()=>{const w=st.wx;let v=1500;if(w.c>.03)v=Math.min(v,1100/((1.200+w.w*.42)*Math.max(.3,Math.abs(wind()))*1.100*D));if(P.day<.5)v=Math.min(v,240);if(horizon>.06&&!sun.moon)v=Math.min(v,260);if(rise_.length)v=Math.min(v,50);return Math.max(backMs*1.500,v)};
+  const skyMs=()=>{const w=st.wx;let v=1500;if(w.c>.03)v=Math.min(v,1100/((1.200+w.w*.42)*Math.max(.3,Math.abs(wind()))*1.100*D));if(P.day<.5)v=Math.min(v,240);if(horizon>.06&&!sun.moon)v=Math.min(v,260);if(rise_.length)v=Math.min(v,50);if(CITY&&PH.fps<60)v*=1.5;return Math.max(backMs*1.500,v)};
   function draw(now){
     if(CITY)return cityDraw(now);
     if(!size())return;const S0=still(),t=(now-t0)/1000,k0=Math.min(.25,Math.max(0,(now-last)/1000));let k=k0;

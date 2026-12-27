@@ -238,7 +238,11 @@ def frame():
     reel('framefilm',30,do);swipe(1);shot('frame_page2');swipe(-1);say('frame now',prefs('wallFrame'),'still',prefs('wallStill'))
 def quiet():
     """Behave like Samsung's home screen: never say which page is in front."""
-    f=f'/data/data/{P}/shared_prefs/m.xml';sh(f'am force-stop {P}');time.sleep(1);sh(f"sed 's#</map>#    <boolean name=\"testQuiet\" value=\"true\" /></map>#' {f} > /data/local/tmp/m.xml; cat /data/local/tmp/m.xml > {f}");say('quiet:',sh(f'grep -c testQuiet {f}').strip(),sh(f'ls -l {f}').strip());sh(f'am start -n {P}/.Main');time.sleep(12);home();time.sleep(4);say('still quiet:',sh(f'grep -c testQuiet {f}').strip())
+    f=f'/data/data/{P}/shared_prefs/m.xml'
+    for go in range(5):
+        sh(f'am force-stop {P}; grep -q testQuiet {f} || sed "s#</map>#    <boolean name=\\"testQuiet\\" value=\\"true\\" /></map>#" {f} > /data/local/tmp/m.xml && test -s /data/local/tmp/m.xml && cat /data/local/tmp/m.xml > {f}; rm -f /data/local/tmp/m.xml');sh(f'am start -n {P}/.Main');time.sleep(12);n=sh(f'grep -c testQuiet {f}').strip();say('quiet:',n)
+        if n=='1':break
+    home();time.sleep(4)
 def where_(t):say(t,'pages',prefs('wallPages'),'mode',prefs('wallMode'),'move',prefs('wallMove'))
 def blindfull():
     home();where_('before');shot('blind_0');swipe(1);time.sleep(1.5);shot('blind_1');where_('after one swipe');swipe(-1);time.sleep(1.5);shot('blind_2');swipe(1);time.sleep(1.5);shot('blind_3')

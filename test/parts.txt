@@ -1,1 +1,1 @@
-install first widgets quiet wallset blindframe five rest drift report
+install first tasks widgets quiet wallset blindframe wtasks rest report
