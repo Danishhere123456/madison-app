@@ -1,0 +1,9 @@
+name: Look something up
+on: { push: { branches: [ask] } }
+jobs:
+  ask:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          ls $ANDROID_HOME/platforms; J=$(ls -d $ANDROID_HOME/platforms/android-3[45] | tail -1)/android.jar; B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); $B/aapt2 dump resources $J | grep -E "clipToOutline|targetCellWidth|targetCellHeight|widgetFeatures|previewLayout|system_app_widget_background_radius|system_app_widget_inner_radius" | head -20
