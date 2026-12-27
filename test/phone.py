@@ -177,6 +177,23 @@ def stress():
         if p:q=mid(p[0]);tap(q[0],q[1])
         say('after',k,'s asleep: opened in',round(t1-t0,1) if p else 'never')
 def onwall():return 'com.danish.madison' in sh("dumpsys wallpaper | grep -iE 'mWallpaperComponent|mCurrentWallpaper|component' | head -5")
+def notes():return re.findall(r'NotificationRecord\(\S+: pkg=com.danish.madison \S+ id=(\d+)',sh('dumpsys notification'))
+def sticky():
+    """The 15 minute alert: swipe it, wipe everything, restart nothing; it must come back until Prayed is pressed."""
+    t=int(time.time()*1000);d=sh('date +%Y-%m-%d').strip();w,h=WH
+    say(sh(f'am broadcast -n {P}/.Pray -a at --es what soon --ei i 1 --es day {d} --el from {t-9000000} --el to {t+840000}'));time.sleep(3);say('there',notes());sh('cmd statusbar expand-notifications');time.sleep(3);shot('note')
+    for k in range(3):
+        n=find('Dhuhr ends|stays here');say('found',n and (n['text'],n['bounds']))
+        if n:m=mid(n);sh(f'input swipe {int(w*.25)} {m[1]} {int(w*.98)} {m[1]} 180');time.sleep(2.5);say('after a swipe',notes());shot(f'note_swiped_{k}')
+    n=find('^clear all$')
+    if n:m=mid(n);tap(m[0],m[1]);time.sleep(3);say('after clear all',notes());sh('cmd statusbar expand-notifications');time.sleep(2)
+    say(sh(f'am broadcast -n {P}/.Pray -a at --es what end --ei i 1 --es day {d} --el from {t-9000000} --el to {t-1000}'));time.sleep(2)
+    n=find('^prayed$')
+    if not n:
+        q=find('Dhuhr e');q and sh(f'input swipe {w//2} {mid(q)[1]} {w//2} {mid(q)[1]+300} 300');time.sleep(2);n=find('^prayed$')
+    shot('note_open')
+    if n:m=mid(n);tap(m[0],m[1]);time.sleep(4)
+    say('after Prayed',notes(),(prefs('done') or '')[-160:],'left',prefs('stay'));shot('note_gone');sh('cmd statusbar collapse');say('error',prefs('lastError'))
 def loopfilm():
     """The picture widgets by themselves, without the wallpaper: does the lake keep moving?"""
     where('pill');shot('loop_left');time.sleep(20)
@@ -215,7 +232,7 @@ def glass():
     home();shot('glass_before');l=[mid(n)[2] for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',l);wtouch();shot('glass_after')
 def frame():
     """The live picture only inside the widget."""
-    sh(f'am start -n {P}/.Main');time.sleep(6);say('settings',settings());hit('^In the widget$');time.sleep(4);shot('frame_settings');home();time.sleep(25);shot('frame_waiting')
+    sh(f'am start -n {P}/.Main');time.sleep(6);say('settings',settings());hit('^In the widget$') or (time.sleep(4),say('again',settings()),hit('In the widget'));time.sleep(4);shot('frame_settings');home();time.sleep(25);shot('frame_waiting')
     where('pill') or where('say');shot('frame_hint')
     l=[mid(n) for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',l)
     if l:

@@ -24,7 +24,7 @@ final class Pulse {
     if (n - tick > 2500) { pong = n; said = false; } tick = n; long quiet = n - pong;
     if (quiet > 3000 && !said) { said = true; StringBuilder s = new StringBuilder(); for (StackTraceElement e : Web.MAIN.getLooper().getThread().getStackTrace()) if (s.length() < 1800) s.append("\n  ").append(e); Log.w("Madison", "no pulse for " + quiet + " ms" + s); Store.p(c).edit().putString("noPulse", new java.util.Date() + s.toString()).commit(); }
     if (quiet < 1500) said = false;
-    if (quiet > 8000 && !open) { Log.w("Madison", "stepping down"); android.os.Process.killProcess(android.os.Process.myPid()); return; }
+    if (quiet > 8000 && !open && Math.abs(System.currentTimeMillis() - Store.p(c).getLong("steppedDown", 0)) > 60000) { Store.p(c).edit().putLong("steppedDown", System.currentTimeMillis()).commit(); Log.w("Madison", "stepping down"); android.os.Process.killProcess(android.os.Process.myPid()); return; }
     if (n > until && quiet < 1500 && !Engine.busy()) { going = false; return; }
     Web.MAIN.post(new Runnable() { public void run() { pong = SystemClock.elapsedRealtime(); } });
     T.schedule(new Runnable() { public void run() { beat(c); } }, 900, TimeUnit.MILLISECONDS);
