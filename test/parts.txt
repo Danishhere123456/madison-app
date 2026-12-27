@@ -1,1 +1,1 @@
-install first cal put seen_ sched wallset alive1 places ends report
+install first cal put wallset lifetest quiet lifetest rest report

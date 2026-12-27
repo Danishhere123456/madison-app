@@ -338,12 +338,11 @@ def findw(rid):
         if l:return i,mid(l[0])[2]
         swipe(1)
     return None,None
-def alive1():
-    """Bring the widget to life: touch it once, slide away and back, on film."""
-    press('In the widget');say('mode',prefs('wallMode'));home();i,r=findw('pill');say('the widget is on page',i,r)
-    if r is None:return
-    w,h=WH;y=int(r[1]+h*.13);shot('live_hint');tap(w*.7,y);time.sleep(6);say('frame',prefs('wallFrame'));time.sleep(20);shot('live');tap(w*.62,y);time.sleep(1.2);shot('tap_info');time.sleep(5)
-    reel('live',30,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(-1,1500),time.sleep(4),slow(1,350),time.sleep(3),slow(-1,350),time.sleep(4)));shot('live_after');where_('after sliding')
+def lifetest():
+    """Bring the widget to life: touch it once, slide away and back, slowly and quickly, on film."""
+    press('In the widget');say('mode',prefs('wallMode'));home();swipe(1);time.sleep(3);w,h=WH;shot('live_hint');tap(w*.7,h*.33);time.sleep(6);say('frame',prefs('wallFrame'));time.sleep(22);shot('live');tap(w*.5,h*.30);time.sleep(1.2);shot('tap_info');time.sleep(6)
+    where_('before sliding');reel('live',40,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(-1,1500),time.sleep(4),slow(1,350),time.sleep(3),slow(-1,350),time.sleep(4),slow(-1,350),time.sleep(3),slow(1,350),time.sleep(4)));shot('live_after');where_('after sliding')
+    swipe(1);time.sleep(1);shot('next_page');sh('am start -a android.settings.SETTINGS');time.sleep(6);sh('input keyevent 3');time.sleep(3);shot('home_after_app');swipe(1);time.sleep(3);shot('back_on_page')
 def places():
     """Choose a place in the app and see it in the widget."""
     sett();shot('places_list');n=[x for x in ui() if re.search('^(Bascom Hill|State Street|Tenney Park|The Red Gym|Monona Terrace)$',x['text'])];say('list',[x['text'] for x in n]);n=[x for x in n if mid(x)[2][2]-mid(x)[2][0]>60]
