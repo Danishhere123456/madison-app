@@ -130,8 +130,8 @@ final class Widgets {
     } catch (Exception e) { Store.note(c, "prayer label", e); }
   }
   private static void bubble(final Context c, RemoteViews v, final int id, JSONArray say, final boolean rt) {
-    android.text.SpannableString s = new android.text.SpannableString(say.optString(0) + "\n" + say.optString(1)); s.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, say.optString(0).length(), 0); v.setTextViewText(R.id.say, s); v.setViewVisibility(R.id.say, View.VISIBLE); if (!rt) v.setViewVisibility(R.id.five, View.GONE);
-    Web.MAIN.postDelayed(new Runnable() { public void run() { if (rt) { try { RemoteViews q = new RemoteViews(c.getPackageName(), R.layout.view_right); q.setViewVisibility(R.id.say, View.GONE); AppWidgetManager.getInstance(c).partiallyUpdateAppWidget(id, q); } catch (Exception e) { /* next refresh */ } } else overlays(c); } }, 7000);
+    android.text.SpannableString s = new android.text.SpannableString(say.optString(0) + "\n" + say.optString(1)); s.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, say.optString(0).length(), 0); v.setTextViewText(R.id.say, s); v.setViewVisibility(R.id.say, View.VISIBLE); if (!rt) { v.setViewVisibility(R.id.five, View.GONE); v.setViewVisibility(R.id.pill, View.GONE); }
+    Web.MAIN.postDelayed(new Runnable() { public void run() { if (rt) { try { RemoteViews q = new RemoteViews(c.getPackageName(), R.layout.view_right); q.setViewVisibility(R.id.say, View.GONE); AppWidgetManager.getInstance(c).partiallyUpdateAppWidget(id, q); } catch (Exception e) { /* next refresh */ } } else overlays(c); } }, 8000);
   }
   /** Where to touch: the sky, the water and the land in squares, and over them each building, bird and thing on the shore. */
   private static void zones(Context c, RemoteViews v, int id, int w, int h, int off, JSONObject o) throws Exception {
