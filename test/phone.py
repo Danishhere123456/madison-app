@@ -64,15 +64,16 @@ def tasks():
     [(sh(f'input text "{x}"'),time.sleep(2)) for x in('buy%smilk%sand%seggs%s','tomorrow,%scall%smom%s','at%s5pm%salso%sfinish%s','the%schem%slab%sreport%s','by%smonday%sand%sum%s','laundry')];time.sleep(5);shot('tasks_typed');sh('input keyevent 66');time.sleep(3);shot('tasks_added');say('tasks saved:',(prefs('tasks') or '')[:700])
     sh('input keyevent 4');time.sleep(2);sh('input keyevent 4');time.sleep(3);shot('tasks_closed')
 def widgets():
-    for k,y in(('left',240),('tasks',345),('right',292),('view',175)):
+    for k,y in(('left',279),('tasks',383),('right',331),('view',175),('long',227)):
         sh(f'am start -n {P}/.Main');time.sleep(3)
         if k=='left':at(393,85);time.sleep(3);shot('settings')
         at(150,y);time.sleep(5);shot('pin_'+k);at(330,897);time.sleep(5)
-    sh('input keyevent 3');time.sleep(3);shot('home_first');time.sleep(12);shot('home_15s');time.sleep(20);shot('home_35s');say('last error noted by the app:',prefs('lastError'))
+    sh('input keyevent 3');time.sleep(45);shot('home');say('last error noted by the app:',prefs('lastError'))
 def swipe(d):
     w,h=WH;sh(f'input swipe {int(w*(.85 if d>0 else .15))} {int(h*.62)} {int(w*(.15 if d>0 else .85))} {int(h*.62)} 250');time.sleep(2)
 def pages():
-    for i in range(4):shot(f'page_{i}');swipe(1)
+    for i in range(5):swipe(-1)
+    for i in range(5):shot(f'page_{i}');swipe(1)
     for i in range(5):swipe(-1)
 def where(rid):
     for i in range(5):
@@ -99,8 +100,8 @@ def film():
         swipe(1)
     say('right half',r);shot('right_page')
     if not r:return
-    a,b,c,d=r[0];w,h=c-a,d-b;v=subprocess.Popen(['adb','shell','screenrecord --size 720x1600 --bit-rate 6000000 --time-limit 50 /data/local/tmp/v.mp4']);time.sleep(3);t0=time.time()
-    for x,y,p in((.20,.45,1.2),(.20,.45,14),(.62,.74,12),(.39,.74,12)):say('tap',x,y,round(time.time()-t0,1));tap(a+w*x,b+h*y);time.sleep(p)
+    a,b,c,d=r[0];w,h=c-a,d-b;v=subprocess.Popen(['adb','shell','screenrecord --size 720x1600 --bit-rate 6000000 --time-limit 55 /data/local/tmp/v.mp4']);time.sleep(3);t0=time.time()
+    for x,y,p in((.24,.45,1.5),(.24,.45,48)):say('tap',x,y,round(time.time()-t0,1));tap(a+w*x,b+h*y);time.sleep(p)
     v.wait(timeout=60);time.sleep(2);adb('pull','/data/local/tmp/v.mp4','shots/touch.mp4',t=60)
 def seam():
     """Slowly from the left page to the right one and back, on film."""
