@@ -8,7 +8,7 @@ aapt2 compile --dir "$H/res" -o "$O/res.zip"
 mkdir -p "$O/assets/www"; cp -r "$WWW"/. "$O/assets/www/"; cp "$H/serif.ttf" "$O/assets/"
 # one newer setting that this SDK file does not know yet
 aapt package -f -x -M "$H/sdk31/AndroidManifest.xml" -S "$H/sdk31/res" -F "$O/sdk31.apk"
-aapt2 link -o "$O/base.apk" -I "$JAR" -I "$O/sdk31.apk" --manifest "$H/AndroidManifest.xml" --java "$O/gen" -A "$O/assets" -0 webp -0 woff2 -0 ttf --min-sdk-version 26 --target-sdk-version 34 --version-code "${CODE:-4}" --version-name "${NAME:-2.1}" --auto-add-overlay "$O/res.zip"
+aapt2 link -o "$O/base.apk" -I "$JAR" -I "$O/sdk31.apk" --manifest "$H/AndroidManifest.xml" --java "$O/gen" -A "$O/assets" -0 webp -0 woff2 -0 ttf --min-sdk-version 26 --target-sdk-version 34 --version-code "${CODE:-5}" --version-name "${NAME:-2.2}" --auto-add-overlay "$O/res.zip"
 if [ -n "$D8" ]; then CP="$JAR"; else javac -nowarn -source 8 -target 8 -bootclasspath "$JAR" -d "$O/stubs" $(find "$H/stubs" -name '*.java') 2>/dev/null; CP="$O/stubs:$JAR"; fi
 javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$CP" -d "$O/classes" $(find "$H/java" "$O/gen" -name '*.java') 2>&1 | grep -v "warning\|^Note\|Picked up" || true
 test -f "$O/classes/com/danish/madison/Main.class"

@@ -10,8 +10,8 @@ import android.content.Intent;
 import java.util.List;
 import org.json.JSONObject;
 
-/** The prayer alerts: one when a prayer begins, one 15 minutes before it ends if it has not been ticked. Only the next one is ever set.
- *  The second one stays: it cannot be wiped away, and goes only when the prayer is ticked, on the alert, in a widget or in the app. */
+/** The prayer alerts. Each prayer has one, from the moment it begins: it stays at the top, comes straight back when it is wiped away, rings once more 15 minutes before the end, and goes
+ *  only when the prayer is ticked, on the alert, in the widget or in the app. Only the next moment is ever set as an alarm. */
 public class Pray extends BroadcastReceiver {
   static final long LEAD = 15 * 60000L;
   static NotificationManager nm(Context c) { return (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE); }
@@ -33,8 +33,8 @@ public class Pray extends BroadcastReceiver {
     try {
       boolean done = false; for (Store.Pr p : Store.prayers(c)) if (p.day.equals(day) && p.i == k) done = p.done; String n = Store.NAME[k];
       // an alert that comes far too late, after the phone was off, would only be noise
-      if ("start".equals(a) && Store.on(c, "start") && !done && now < to - LEAD) tell(c, k, day, to, "Time for " + n, (k == 4 ? "Best before " : "Until ") + Store.clock(to));
-      else if ("soon".equals(a) && Store.on(c, "end") && !done && now < to) { clear(c); JSONObject o = Store.obj(c, "stay"); o.put("" + k, new JSONObject().put("day", day).put("to", to)); Store.set(c, "stay", o.toString()); stay(c, k, day, to, true); }
+      boolean one = "start".equals(a), two = "soon".equals(a);
+      if ((one && Store.on(c, "start") || two && Store.on(c, "end")) && !done && now < to) { clear(c); JSONObject o = Store.obj(c, "stay"); o.put("" + k, new JSONObject().put("day", day).put("to", to)); Store.set(c, "stay", o.toString()); stay(c, k, day, to, true); }
       else if ("end".equals(a)) { clear(c); keep(c, true); }
     } catch (Exception e) { Store.note(c, "prayer alert", e); }
     plan(c); Widgets.overlays(c);
@@ -46,23 +46,20 @@ public class Pray extends BroadcastReceiver {
     try {
       JSONObject o = Store.obj(c, "stay"), left = new JSONObject(); java.util.Set<Integer> up = new java.util.HashSet<Integer>();
       for (android.service.notification.StatusBarNotification n : nm(c).getActiveNotifications()) { up.add(n.getId()); if (n.getId() == 7 && did(c, n.getNotification().extras.getString("day", ""), n.getNotification().extras.getInt("k", 0))) clear(c); }
-      for (int k = 0; k < 5; k++) { JSONObject q = o.optJSONObject("" + k); if (q == null) continue; String day = q.optString("day"); if (did(c, day, k) || !Store.on(c, "end")) { nm(c).cancel(STAY + k); continue; } left.put("" + k, q); if (again || !up.contains(STAY + k)) stay(c, k, day, q.optLong("to"), false); }
+      // the prayer that is on right now always has its alert, even if the phone was off or asleep when it began
+      long t = System.currentTimeMillis(); if (Store.on(c, "start")) for (Store.Pr p : Store.prayers(c)) if (t >= p.from + 1500 && t < p.to && !p.done) { JSONObject q = o.optJSONObject("" + p.i); if (q == null || !p.day.equals(q.optString("day"))) { q = new JSONObject().put("day", p.day).put("to", p.to); o.put("" + p.i, q); Store.set(c, "stay", o.toString()); stay(c, p.i, p.day, p.to, t - p.from < 4 * 60000L); up.add(STAY + p.i); } }
+      for (int k = 0; k < 5; k++) { JSONObject q = o.optJSONObject("" + k); if (q == null) continue; String day = q.optString("day"); if (did(c, day, k) || !Store.on(c, "end") && !Store.on(c, "start")) { nm(c).cancel(STAY + k); continue; } left.put("" + k, q); if (again || !up.contains(STAY + k)) stay(c, k, day, q.optLong("to"), false); }
       if (left.length() != o.length()) Store.set(c, "stay", left.toString());
     } catch (Exception e) { Store.note(c, "the alert that stays", e); }
   }
   private static boolean did(Context c, String day, int k) { JSONObject d = Store.obj(c, "done").optJSONObject(day); return d != null && d.has(Store.FIVE[k]); }
   /** loud: it is new, so it may ring. When it only comes back or changes its words it is quiet. */
   private static void stay(Context c, int k, String day, long to, boolean loud) throws Exception {
-    long now = System.currentTimeMillis(); boolean open = now < to; String n = Store.NAME[k], end = k == 4 ? "Isha is best before " + Store.clock(to) : n + " ends at " + Store.clock(to); if (!open) end = k == 4 ? "Isha is still waiting" : n + " ended at " + Store.clock(to);
-    Notification.Builder b = base(c, k, day, to, end, "Stays until you tap Prayed"); PendingIntent back = PendingIntent.getBroadcast(c, 30 + k, new Intent(c, Pray.class).setAction("wiped").setData(android.net.Uri.parse("madison://wiped/" + k)), Widgets.NOW); b.setOngoing(true).setAutoCancel(false).setDeleteIntent(back);
-    if (open) { b.setWhen(to).setShowWhen(true).setUsesChronometer(true); try { Notification.Builder.class.getMethod("setChronometerCountDown", boolean.class).invoke(b, true); } catch (Exception e) { /* it counts up on Android 6 */ } } else b.setShowWhen(false);
+    long now = System.currentTimeMillis(); boolean open = now < to, late = now >= to - LEAD; String n = Store.NAME[k], till = (k == 4 ? "Best before " : "Until ") + Store.clock(to), title = !open ? k == 4 ? "Isha is still waiting" : n + " ended at " + Store.clock(to) : late ? k == 4 ? "Isha is best before " + Store.clock(to) : n + " ends at " + Store.clock(to) : "Time for " + n;
+    Notification.Builder b = base(c, k, day, to, title, open && !late ? till + ". Stays here until you tap Prayed" : "Stays here until you tap Prayed"); PendingIntent back = PendingIntent.getBroadcast(c, 30 + k, new Intent(c, Pray.class).setAction("wiped").setData(android.net.Uri.parse("madison://wiped/" + k)), Widgets.NOW); b.setOngoing(true).setAutoCancel(false).setDeleteIntent(back).setPriority(Notification.PRIORITY_MAX).setSortKey(open ? "0" : "1"); b.getExtras().putBoolean("android.requestPromotedOngoing", true);
+    if (open && late) { b.setWhen(to).setShowWhen(true).setUsesChronometer(true); try { Notification.Builder.class.getMethod("setChronometerCountDown", boolean.class).invoke(b, true); } catch (Exception e) { /* it counts up on Android 6 */ } } else if (open) b.setShowWhen(true); else b.setShowWhen(false);
     if (!loud) try { b.setOnlyAlertOnce(true).setGroup("quiet"); Notification.Builder.class.getMethod("setGroupAlertBehavior", int.class).invoke(b, 1); } catch (Exception e) { /* then it rings once more */ }
     Notification x = b.build(); x.flags |= Notification.FLAG_NO_CLEAR | Notification.FLAG_ONGOING_EVENT; nm(c).notify(STAY + k, x);
-  }
-  static void tell(Context c, int k, String day, long to, String title, String text) throws Exception {
-    Notification.Builder b = base(c, k, day, to, title, text).setAutoCancel(true);
-    try { Notification.Builder.class.getMethod("setTimeoutAfter", long.class).invoke(b, Math.max(60000, to - System.currentTimeMillis())); } catch (Exception e) { /* it stays until it is wiped away */ }
-    nm(c).notify(7, b.build());
   }
   private static Notification.Builder base(Context c, int k, String day, long to, String title, String text) throws Exception {
     Notification.Builder b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, "pray"); PendingIntent ok = PendingIntent.getBroadcast(c, 40 + k, new Intent(c, Act.class).setAction("mark").putExtra("i", k).putExtra("day", day), Widgets.NOW);

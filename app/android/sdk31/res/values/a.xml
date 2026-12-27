@@ -1,1 +1,1 @@
-<resources><public type="attr" name="clipToOutline" id="0x01010628"/><attr name="clipToOutline" format="boolean"/></resources>
+<resources><public type="attr" name="clipToOutline" id="0x01010628"/><attr name="clipToOutline" format="boolean"/><public type="attr" name="widgetFeatures" id="0x01010579"/><attr name="widgetFeatures" format="integer"/><public type="attr" name="targetCellWidth" id="0x01010634"/><attr name="targetCellWidth" format="integer"/><public type="attr" name="targetCellHeight" id="0x01010635"/><attr name="targetCellHeight" format="integer"/></resources>

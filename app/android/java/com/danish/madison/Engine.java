@@ -112,6 +112,10 @@ final class Engine extends Web {
   @JavascriptInterface public void haptic(String k) {}
   @JavascriptInterface public void changed(String k) {}
 
+  /** A whole picture with its four corners rounded, soft at the edge. */
+  static Bitmap round(Bitmap b, float r) {
+    Bitmap q = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setShader(new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)); new Canvas(q).drawRoundRect(new RectF(0, 0, b.getWidth(), b.getHeight()), r, r, p); return q;
+  }
   /** The part of a picture that belongs to one page of the two-page view: round at the outer corners, straight where the pages meet. */
   static Bitmap cut(Bitmap b, int from, int w, boolean right, float r) {
     int h = b.getHeight(); Bitmap q = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); BitmapShader s = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); Matrix m = new Matrix(); m.setTranslate(-from, 0); s.setLocalMatrix(m);

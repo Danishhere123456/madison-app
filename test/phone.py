@@ -289,6 +289,78 @@ def drift():
 def report():
     a=sh('dumpsys dropbox --print data_app_anr');i=a.find('"main"');say('no pulse:',prefs('noPulse'));say('--- main thread at the ANR:',a[i:i+5200] if i>=0 else 'none')
     say('last error noted by the app:',prefs('lastError'));say(sh(f'dumpsys meminfo {P} | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | head'));l=open('shots/full.txt',errors='replace').read();open('shots/logcat.txt','w').write('\n'.join(x for x in l.split('\n') if re.search('freez|froze|ANR|Madison|danish|RemoteViews|AppWidget|appwidget|BroadcastQueue|FATAL',x))[-400000:]);say('\n'.join(x[6:230] for x in l.split('\n') if re.search('/Madison|^\\S+ \\S+ W/Madison|ANR in com.danish|FATAL|freezing.*(danish|webview)|unfroz|Keep',x))[-9000:]);say('crashes:',l.count('FATAL EXCEPTION'),'ANR:',l.count('ANR in '))
+def seek(t,top=False):
+    """The settings line with these words, brought into view."""
+    w,h=WH;sett()
+    for k in range(9):
+        l=[n for n in ui() if re.search(t,n['text'] or n['content-desc'],re.I)]
+        l=[n for n in l if mid(n)[2][3]-mid(n)[2][1]>12 and h*.14<mid(n)[1]<h*.86]
+        if l:return l[0]
+        sh(f'input swipe {int(w*.5)} {int(h*.72)} {int(w*.5)} {int(h*.40)} 500');time.sleep(2)
+    say('NOT IN SETTINGS',t);shot('not_found');return None
+def press(t):
+    n=seek(t)
+    if n:m=mid(n);tap(m[0],m[1]);time.sleep(3)
+    return bool(n)
+def cal():
+    """An Outlook calendar on this phone, as Outlook's own app keeps it, with a day in it."""
+    U='content://com.android.calendar/';Q='?caller_is_syncadapter=true\\&account_name=me@wisc.edu\\&account_type=com.microsoft.office.outlook';B=lambda **k:' '.join(f'--bind {a}:{"i" if isinstance(v,int) else "s"}:"{v}"' for a,v in k.items())
+    say(sh(f'content insert --uri {U}calendars{Q} '+B(account_name='me@wisc.edu',account_type='com.microsoft.office.outlook',name='Calendar',calendar_displayName='Calendar',calendar_color=-13668400,calendar_access_level=700,ownerAccount='me@wisc.edu',visible=1,sync_events=1,calendar_timezone='America/Chicago')));c=sh(f'content query --uri {U}calendars --projection _id:account_type:visible');say(c);i=re.search(r'_id=(\d+), account_type=com.microsoft',c)
+    if not i:return
+    i=int(i.group(1));d0=int(sh('date -d "$(date +%Y-%m-%d) 00:00:00" +%s').strip() or 0);T=lambda h:int((d0+h*3600)*1000)
+    for t,a,b,col in(('Chem 109 lecture',8.8333,9.6667,-13668400),('Discussion',11,11.8333,-3390396),('Lab meeting, Mays lab',14.5,15.5,-13721765),('Dinner with Omar',18.5,19.5,-7712816)):sh(f'content insert --uri {U}events{Q} '+' '.join([B(title=t,eventTimezone='America/Chicago'),f'--bind calendar_id:l:{i} --bind dtstart:l:{T(a)} --bind dtend:l:{T(b)} --bind eventColor:i:{col}']))
+    say(sh(f'content query --uri {U}events --projection title:dtstart:calendar_id'))
+def put():
+    """Add the widgets from the app's own settings."""
+    for k,t in(('Long','^Add Madison'),('Day','^Add today'),('Task','^Add the tasks')):
+        for go in range(4):
+            if not dialog():press(t)
+            for _ in range(5):
+                if dialog():break
+                time.sleep(2)
+            if not dialog():continue
+            time.sleep(2);shot('dialog_'+k);l=[n for n in ui() if re.search('^(add|add to home screen|add automatically|add widget)$',(n['text'] or n['content-desc']).strip(),re.I)]
+            if l:m=mid(l[-1]);tap(m[0],m[1])
+            else:at(330,897)
+            time.sleep(6)
+            if not dialog():break
+        say(k,'placed',has(k+'Widget'))
+    home();time.sleep(30);say('last error noted by the app:',prefs('lastError'))
+def seen_():
+    """Every page of the home screen."""
+    home()
+    for i in range(4):shot(f'page_{i}');swipe(1)
+    for i in range(4):swipe(-1)
+def findw(rid):
+    home()
+    for i in range(5):
+        l=[n for n in ui() if n.get('resource-id','').endswith(':id/'+rid)]
+        if l:return i,mid(l[0])[2]
+        swipe(1)
+    return None,None
+def alive1():
+    """Bring the widget to life: touch it once, slide away and back, on film."""
+    press('In the widget');say('mode',prefs('wallMode'));home();i,r=findw('pill');say('the widget is on page',i,r)
+    if r is None:return
+    w,h=WH;y=int(r[1]+h*.13);shot('live_hint');tap(w*.7,y);time.sleep(6);say('frame',prefs('wallFrame'));time.sleep(20);shot('live');tap(w*.62,y);time.sleep(1.2);shot('tap_info');time.sleep(5)
+    reel('live',30,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(-1,1500),time.sleep(4),slow(1,350),time.sleep(3),slow(-1,350),time.sleep(4)));shot('live_after');where_('after sliding')
+def places():
+    """Choose a place in the app and see it in the widget."""
+    sett();shot('places_list');n=[x for x in ui() if re.search('^(Bascom Hill|State Street|Tenney Park|The Red Gym|Monona Terrace)$',x['text'])];say('list',[x['text'] for x in n]);n=[x for x in n if mid(x)[2][2]-mid(x)[2][0]>60]
+    if n:m=mid(n[-1]);tap(m[0],m[1]-60);time.sleep(4);say('picked',prefs('spotPick'));i,r=findw('pill');time.sleep(16);shot('place_changed')
+def sched():
+    i,r=findw('pic');say('schedule on page',i,r);time.sleep(3);shot('schedule')
+    sh(f'am start -n {P}/.Main -a day');time.sleep(7);shot('schedule_settings')
+def ends():
+    """From the moment a prayer begins until Prayed: swipe it away, twice; then press the button."""
+    d=sh('date +%Y-%m-%d').strip();w,h=WH;t=int(time.time()*1000)
+    say('before',notes());say(sh(f'am broadcast -n {P}/.Pray -a at --es what start --ei i 1 --es day {d} --el from {t-1000} --el to {t+5400000}').strip()[-30:]);time.sleep(4);say('begun',notes());home();shot('alert_home');sh('cmd statusbar expand-notifications');time.sleep(3);shot('alert')
+    for k in range(3):
+        l=[n for n in ui() if re.search('^Time for|Prayed',n['text'])];say([(n['text'],n['bounds']) for n in l][:6]);y=mid(l[0])[1] if l else h*.285
+        sh(f'input swipe {int(w*.2)} {int(y)} {int(w*.98)} {int(y)} 160');time.sleep(2.5);say('after a swipe',notes());shot(f'alert_swiped_{k}')
+    b=[n for n in ui() if n['text'].strip().lower()=='prayed']
+    for n in b[:1]:m=mid(n);tap(m[0],m[1]);time.sleep(4)
+    say('after Prayed',notes());shot('alert_done');sh('cmd statusbar collapse')
 PARTS=open('test/parts.txt').read().split()
 for f in PARTS:step(globals()[f])
 os.path.exists("shots/full.txt") and os.remove("shots/full.txt")
