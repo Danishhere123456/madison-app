@@ -229,7 +229,7 @@ final class Widgets {
     v.setPendingIntentTemplate(R.id.list, PendingIntent.getBroadcast(c, 9, new Intent(c, Act.class).setAction("task"), PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? 1 << 25 : 0)));
     v.setOnClickPendingIntent(R.id.top, open(c, true)); v.setOnClickPendingIntent(R.id.mic, quick(c, true)); v.setOnClickPendingIntent(R.id.plus, quick(c, false)); return v;
   }
-  static String count(Context c) { List<JSONObject> l = Store.tasks(c); int n = Store.left(l), k = l.size() - n; return n > 0 ? n + " to do" + (k > 0 ? ", " + k + " done" : "") : k > 0 ? "all " + k + " done" : ""; }
+  static String count(Context c) { int n = Store.left(Store.tasks(c)); return n > 0 ? n + " to do" : ""; }
   /** The list has changed: show it at once. */
   static void list(Context c) {
     try { AppWidgetManager m = AppWidgetManager.getInstance(c); for (int id : ids(c, TaskWidget.class)) { RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.tasks); v.setTextViewText(R.id.count, count(c)); m.partiallyUpdateAppWidget(id, v); m.notifyAppWidgetViewDataChanged(id, R.id.list); } } catch (Exception e) { Store.note(c, "task list", e); }

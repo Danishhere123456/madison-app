@@ -1,1 +1,1 @@
-install first quiet cal put wallset lifetest places rest report
+install first quiet cal put tasks tickw wallset lifetest rest report

@@ -14,7 +14,7 @@ public class Act extends BroadcastReceiver {
       if ("glass".equals(a)) { Widgets.here(c, w, i.getSourceBounds()); Wall.touched(c); Wall.tell("window.__tap&&__tap()"); end.run(); return; }
       if ("five".equals(a)) { boolean o = Store.p(c).getBoolean("open" + w, false); Store.p(c).edit().putBoolean("open" + w, !o).apply(); Widgets.overlays(c); }
       else if ("mark".equals(a)) { int k = i.getIntExtra("i", 0); boolean on = Store.mark(c, i.getStringExtra("day"), k, w != 0); Widgets.overlays(c); Pray.plan(c); Page.tell("__sync&&__sync()"); Wall.tell("window.__sync&&__sync()"); Widgets.lively(c, "view", 0, -1, -1, on ? k : 9, false, end); return; }
-      else if ("task".equals(a)) { String id = i.getStringExtra("id"); if (id != null) { boolean on = Store.tick(c, id); Widgets.list(c); Page.tell("__sync&&__sync()"); Wall.tell("window.__sync&&__sync()"); } }
+      else if ("task".equals(a)) { String id = i.getStringExtra("id"); if (id != null) { Store.tick(c, id); Widgets.list(c); Wall.tell("window.__sync&&__sync()"); Web.MAIN.postDelayed(new Runnable() { public void run() { try { Store.sweep(c); Widgets.list(c); Page.tell("__sync&&__sync()"); } finally { end.run(); } } }, Store.SHOW + 60); return; } }
     } catch (Throwable e) { Store.note(c, a, e); }
     end.run();
   }

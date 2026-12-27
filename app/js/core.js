@@ -25,8 +25,8 @@ function plan(){const c=chi(new Date()),now=Date.now(),off=k=>{const[y,m,d]=k.sp
 const got=w=>{if(!w||w.t==null)return;wx=w;liveSky(wx.navy);view?.set({wx:skyFrom(wx)})};
 let pulling=null;function pull(){return pulling||(pulling=(async()=>{const day=today_();const[w,p]=await Promise.all([LIVE.weather(true).catch(()=>null),LIVE.prayers(Date.now()-(Droid.get('prayAt')||0)>12*36e5).then(p=>{if(p)Droid.set('prayAt',Date.now());return p}).catch(()=>null),LIVE.feasts(F.hol&&F.hol.day!==day).catch(()=>null)]);if(w)got(w);if(p)F.pray=p;F.hol=Droid.get('madHol');plan();return!!w})().finally(()=>{pulling=null}))}
 LIVE.onChange(o=>{if(o.madisonWx)got(o.madisonWx.newValue)});
-// Today's list: finished ones stay until the day is over.
-const dayOf=t=>chi(new Date(t)).key,keepTasks=()=>{const d=today_(),l=TASKS.filter(t=>!t.done||dayOf(t.done)===d);if(l.length!==TASKS.length){TASKS=l;Droid.set('tasks',TASKS)}},doneToday=()=>TASKS.filter(t=>t.done&&dayOf(t.done)===today_()).length;
+// A finished task is gone. Only how many were done today is kept, for the flowers.
+const keepTasks=()=>{const l=TASKS.filter(t=>!t.done);if(l.length!==TASKS.length){TASKS=l;Droid.set('tasks',TASKS)}},doneToday=()=>{const d=Droid.get('doneN');return d&&d.day===today_()?d.n:0},didOne=k=>Droid.set('doneN',{day:today_(),n:Math.max(0,doneToday()+k)});
 const rank=t=>(t.due||'9999-99-99')+String(t.time??(t.part?{morning:540,afternoon:840,evening:1080,night:1200}[t.part]:1500)).padStart(5,'0');
 const inOrder=l=>[...l].sort((a,b)=>(!!a.done-!!b.done)||(a.done?b.done-a.done:rank(a)<rank(b)?-1:rank(a)>rank(b)?1:a.at-b.at));
 const DAY3=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

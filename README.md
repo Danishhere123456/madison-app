@@ -1,3 +1,9 @@
 # Madison
 
-Madison and Lake Mendota on an Android home screen, painted from live data: real weather, clouds, sun, moon, snow and ice, refreshed every five minutes, with prayer times and a to-do list.
+Ten places in Madison on an Android home screen, painted from live data: real weather, clouds, sun, moon, stars, snow and ice. A different place every day, and none comes back until all ten have had their turn. With two clocks, prayer times and alerts, a to-do list, and today's schedule from the phone's calendar.
+
+* `app/` the app: pages (`js/`), Android code (`android/`), and the pictures (`www/img`)
+* `scene/` the simulation: sky, light, water, birds
+* `test/` a walk through the app on a virtual phone
+
+Build with `app/android/build.sh`. The signing key is not part of this repository.

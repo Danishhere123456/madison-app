@@ -62,13 +62,11 @@ final class Store {
 
   // ---- tasks ----
   static List<JSONObject> tasks(Context c) {
-    List<JSONObject> l = new ArrayList<JSONObject>(); String today = day(System.currentTimeMillis());
-    try { JSONArray a = arr(c, "tasks"); for (int i = 0; i < a.length(); i++) { JSONObject t = a.getJSONObject(i); long d = t.optLong("done", 0); if (d == 0 || day(d).equals(today)) l.add(t); } } catch (Exception e) { note(c, "tasks", e); }
+    List<JSONObject> l = new ArrayList<JSONObject>(); long now = System.currentTimeMillis();
+    try { JSONArray a = arr(c, "tasks"); for (int i = 0; i < a.length(); i++) { JSONObject t = a.getJSONObject(i); long d = t.optLong("done", 0); if (d == 0 || Math.abs(now - d) < SHOW) l.add(t); } } catch (Exception e) { note(c, "tasks", e); }
     Collections.sort(l, new Comparator<JSONObject>() {
       public int compare(JSONObject a, JSONObject b) {
         long x = a.optLong("done", 0), y = b.optLong("done", 0);
-        if ((x == 0) != (y == 0)) return x == 0 ? -1 : 1;
-        if (x != 0) return Long.compare(y, x);
         int r = rank(a).compareTo(rank(b)); return r != 0 ? r : Long.compare(a.optLong("at", 0), b.optLong("at", 0));
       }
     });
@@ -81,11 +79,15 @@ final class Store {
     return (d == null ? "9999-99-99" : d) + String.format(Locale.US, "%05d", m);
   }
   static int left(List<JSONObject> l) { int n = 0; for (JSONObject t : l) if (t.optLong("done", 0) == 0) n++; return n; }
+  /** How long a check stays to be seen before the task is gone. */
+  static final long SHOW = 1000;
+  /** Finished tasks are deleted, not kept. */
+  static void sweep(Context c) { try { JSONArray a = arr(c, "tasks"), b = new JSONArray(); long now = System.currentTimeMillis(); for (int i = 0; i < a.length(); i++) { JSONObject t = a.getJSONObject(i); long d = t.optLong("done", 0); if (d == 0 || Math.abs(now - d) < SHOW - 150) b.put(t); } if (b.length() != a.length()) set(c, "tasks", b.toString()); } catch (Exception e) { note(c, "clearing finished tasks", e); } }
   static boolean tick(Context c, String id) {
     boolean now = false;
     try {
       JSONArray a = arr(c, "tasks");
-      for (int i = 0; i < a.length(); i++) { JSONObject t = a.getJSONObject(i); if (id.equals(t.optString("id"))) { now = t.optLong("done", 0) == 0; t.put("done", now ? System.currentTimeMillis() : 0L); } }
+      for (int i = 0; i < a.length(); i++) { JSONObject t = a.getJSONObject(i); if (id.equals(t.optString("id"))) { now = t.optLong("done", 0) == 0; t.put("done", now ? System.currentTimeMillis() : 0L); JSONObject n = obj(c, "doneN"); String d = day(System.currentTimeMillis()); set(c, "doneN", new JSONObject().put("day", d).put("n", Math.max(0, (d.equals(n.optString("day")) ? n.optInt("n") : 0) + (now ? 1 : -1))).toString()); } }
       set(c, "tasks", a.toString());
     } catch (Exception e) { note(c, "ticking a task", e); }
     return now;
