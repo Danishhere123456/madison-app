@@ -43,7 +43,7 @@ for k,(ink,sub,sh,glass,line,panel,on,oi) in INK.items():
     w(f'layout/view_wide_{k}.xml',f'<FrameLayout {X} android:id="@+id/root" {MP}>{pic}'+head(12.5,28,10.5,11,16,'android:layout_marginStart="14dp" android:layout_marginTop="7dp"')+foot(pill(28,12,0),10,9)+five(74,26,7)+say(7)+'</FrameLayout>')
     w(f'layout/view_tall_{k}.xml',f'<FrameLayout {X} android:id="@+id/root" {MP}>{pic}'+head(16,45,15,13.5,24,'android:layout_marginStart="18dp" android:layout_marginTop="15dp"')+foot(pill(34,14,0),12,12)+five(84,34,10)+say(10)+'</FrameLayout>')
 w('layout/frame.xml',f'<ImageView {X} android:id="@+id/pic" {MP} android:scaleType="fitXY"/>')
-w('layout/flip_loop.xml',f'<ViewFlipper {X} android:id="@+id/flip" {MP} android:autoStart="true" android:flipInterval="1700" android:inAnimation="@anim/in" android:outAnimation="@anim/out"/>')
+w('layout/flip_loop.xml',f'<ViewFlipper {X} android:id="@+id/flip" {MP} android:autoStart="true" android:flipInterval="3200" android:inAnimation="@anim/in" android:outAnimation="@anim/out"/>')
 w('layout/flip_act.xml',f'<ViewFlipper {X} android:id="@+id/flip" {MP} android:autoStart="true" android:flipInterval="68"/>')
 w('layout/zone.xml',f'<FrameLayout {X} android:id="@+id/pad" {MP}><TextView android:id="@+id/hit" {MP}/></FrameLayout>')
 for n,a,b in(('in',0,1),('out',1,0)):w(f'anim/{n}.xml',f'<alpha {X} android:fromAlpha="{a}" android:toAlpha="{b}" android:duration="1300" android:interpolator="@android:anim/linear_interpolator"/>')
