@@ -353,7 +353,7 @@ def tickw():
 def places():
     """Choose a place in the app and see it in the widget."""
     sett();shot('places_list');n=[x for x in ui() if re.search('^(Bascom Hill|State Street|Tenney Park|The Red Gym|Monona Terrace)$',x['text'])];say('list',[x['text'] for x in n]);n=[x for x in n if mid(x)[2][2]-mid(x)[2][0]>60]
-    if n:m=mid(n[-1]);tap(m[0],m[1]-60);time.sleep(4);say('picked',prefs('spotPick'));i,r=findw('pill');time.sleep(16);shot('place_changed')
+    if n:m=mid(n[-1]);tap(m[0],m[1]-60);time.sleep(4);say('picked',prefs('spotBag'));i,r=findw('pill');time.sleep(16);shot('place_changed')
 def sched():
     i,r=findw('pic');say('schedule on page',i,r);time.sleep(3);shot('schedule')
     sh(f'am start -n {P}/.Main -a day');time.sleep(7);shot('schedule_settings')
