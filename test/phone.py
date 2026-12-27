@@ -238,7 +238,7 @@ def frame():
     reel('framefilm',30,do);swipe(1);shot('frame_page2');swipe(-1);say('frame now',prefs('wallFrame'),'still',prefs('wallStill'))
 def quiet():
     """Behave like Samsung's home screen: never say which page is in front."""
-    sh(f'am force-stop {P}');time.sleep(1);f=f'/data/data/{P}/shared_prefs/m.xml';sh(f"sed -i 's#</map>#    <boolean name=\"testQuiet\" value=\"true\" />\\n</map>#' {f}");say('quiet:',prefs('testQuiet'),sh(f'grep -c testQuiet {f}').strip())
+    f=f'/data/data/{P}/shared_prefs/m.xml';sh(f'am force-stop {P}');time.sleep(1);sh(f"sed 's#</map>#    <boolean name=\"testQuiet\" value=\"true\" /></map>#' {f} > /data/local/tmp/m.xml; cat /data/local/tmp/m.xml > {f}");say('quiet:',sh(f'grep -c testQuiet {f}').strip(),sh(f'ls -l {f}').strip());sh(f'am start -n {P}/.Main');time.sleep(12);home();time.sleep(4);say('still quiet:',sh(f'grep -c testQuiet {f}').strip())
 def where_(t):say(t,'pages',prefs('wallPages'),'mode',prefs('wallMode'),'move',prefs('wallMove'))
 def blindfull():
     home();where_('before');shot('blind_0');swipe(1);time.sleep(1.5);shot('blind_1');where_('after one swipe');swipe(-1);time.sleep(1.5);shot('blind_2');swipe(1);time.sleep(1.5);shot('blind_3')
@@ -254,7 +254,8 @@ def blindframe():
         home();swipe(1);time.sleep(3);shot(f'bf_hint{k}');tap(w*.5,h*.25);time.sleep(9)
         if prefs('wallFrame'):break
     time.sleep(20);say('frame',prefs('wallFrame'),'on page',k);shot('bf_w');swipe(-1);time.sleep(2);shot('bf_l');swipe(1);time.sleep(2);shot('bf_w2')
-    for k in range(3):swipe(1);time.sleep(2);shot(f'bf_r{k}')
+    for k in range(2):swipe(1);time.sleep(2);shot(f'bf_r{k}')
+    where_('after the swipes');say('frame still',prefs('wallFrame'))
     reel('blindframe',24,lambda:(time.sleep(2),slow(-1,1500),time.sleep(3),slow(1,1500),time.sleep(3),slow(1,400),time.sleep(3)))
 def five():
     """The prayer label under Madison: open the five, close them again."""
@@ -276,7 +277,7 @@ def used(name,secs):
     a=ticks();t=time.time();time.sleep(secs);b=ticks();d=time.time()-t;say(f'{name}: '+(', '.join(f'{k} {(b[k]-a.get(k,0))/d:.1f}%' for k in b if k in a) or 'nothing runs'))
 def rest():
     """What it costs: in use, left alone, behind another app, with the screen off."""
-    home();swipe(1);time.sleep(6);used('home screen, just touched',5);time.sleep(4);used('home screen, left alone',12);time.sleep(45);used('home screen, long alone',12);say(sh('dumpsys alarm | grep -iE -A4 "danish" | grep -iE "tag|type|when|RTC" | head -12'))
+    home();swipe(1);time.sleep(6);where_('rest');say('frame',prefs('wallFrame'));used('home screen, just touched',5);time.sleep(4);used('home screen, left alone',12);time.sleep(45);used('home screen, long alone',12);say(sh('dumpsys alarm | grep -iE -A4 "danish" | grep -iE "tag|type|when|RTC" | head -12'))
     sh('am start -a android.settings.SETTINGS');time.sleep(12);used('behind another app',20);sh('input keyevent 223');time.sleep(8);used('screen off',20);sh('input keyevent 224');time.sleep(2);sh('wm dismiss-keyguard');time.sleep(6);shot('awake')
 def drift():
     w,h=WH;sett();shot('move_settings');tap(w*.222,h*.374);time.sleep(4);where_('drift?');shot('move_settings_b');home();swipe(1)
