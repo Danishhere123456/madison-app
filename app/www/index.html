@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>Madison</title><link rel="stylesheet" href="app.css"></head><body>
 <div id="stage" role="img" aria-label="Lake Mendota and Madison, as it is outside right now"><canvas id="cv" class="madison-view"></canvas></div>
 <div id="ui">
-<header id="head"><h1 id="day"></h1><div id="clocks"><div><b><span id="t1"></span><i id="a1"></i></b><small id="n1"></small></div><div><b><span id="t2"></span><i id="a2"></i></b><small id="n2"></small></div></div><p id="temps"></p><div id="pray"></div></header>
+<header id="head"><h1 id="day"></h1><div id="clocks"><div><b><span id="t1"></span><i id="a1"></i></b><small id="n1"></small></div><div><b><span id="t2"></span><i id="a2"></i></b><small id="n2"></small></div></div><p id="temps"></p><button id="soon" hidden><i></i><b></b><span></span></button><div id="pray"></div></header>
 <nav><button id="bTasks" aria-label="Tasks" aria-expanded="false"></button><button id="bSet" aria-label="Settings" aria-expanded="false"></button></nav>
 <section id="tasks" class="sheet" aria-label="Tasks" hidden><div class="shead"><h2>Tasks</h2><span id="tcount"></span><button class="x" data-shut aria-label="Close"></button></div>
 <form id="add" autocomplete="off"><textarea id="say" rows="1" placeholder="Type or say anything" aria-label="Add tasks" enterkeyhint="done" autocapitalize="sentences"></textarea><button type="button" id="mic" aria-label="Speak your tasks"></button><button id="go" aria-label="Add" disabled></button></form><div id="peek" aria-live="polite"></div><ul id="list"></ul></section>

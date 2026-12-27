@@ -31,15 +31,16 @@ import org.json.JSONObject;
 /** What the calendar holds today. It comes from the calendars Outlook keeps on this phone, or from Outlook's own private calendar link. Nothing of it leaves the phone. */
 final class Day {
   static final class Ev { String title = "", place = ""; long from, to; boolean all, maybe; int color; }
-  final List<Ev> timed = new ArrayList<Ev>(), whole = new ArrayList<Ev>(); boolean linked; long t0, now;
+  final List<Ev> timed = new ArrayList<Ev>(), whole = new ArrayList<Ev>(); Ev morrow; boolean linked; long t0, now;
   static final String OUT = "com.microsoft.office.outlook";
   static final Uri CAL = Uri.parse("content://com.android.calendar/calendars"), INST = Uri.parse("content://com.android.calendar/instances/when");
 
   static long midnight(long t) { Calendar k = Calendar.getInstance(Store.MADISON); k.setTimeInMillis(t); k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0); return k.getTimeInMillis(); }
   static boolean may(Context c) { return c.checkPermission("android.permission.READ_CALENDAR", android.os.Process.myPid(), android.os.Process.myUid()) == 0; }
 
-  static Day today(Context c) {
-    Day d = new Day(); d.now = System.currentTimeMillis(); d.t0 = midnight(d.now); long t1 = midnight(d.t0 + 30 * 3600000L); Set<String> seen = new HashSet<String>();
+  static Day today(Context c) { long n = System.currentTimeMillis(); Day d = of(c, n); if (d.linked && d.next() == null) { Day m = of(c, midnight(d.t0 + 30 * 3600000L) + 1000); if (!m.timed.isEmpty()) d.morrow = m.timed.get(0); } return d; }
+  private static Day of(Context c, long now) {
+    Day d = new Day(); d.now = now; d.t0 = midnight(d.now); long t1 = midnight(d.t0 + 30 * 3600000L); Set<String> seen = new HashSet<String>();
     if (may(c)) try { List<Long> use = use(c); if (!use.isEmpty()) { d.linked = true; phone(c, d, d.t0, t1, new HashSet<Long>(use), seen); } } catch (Exception e) { Store.note(c, "reading the calendar", e); }
     if (Store.get(c, "dayLink") != null) try { File f = file(c); if (f.exists()) { d.linked = true; BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8")); Ics.read(r, d, d.t0, t1, seen); r.close(); } } catch (Exception e) { Store.note(c, "reading the calendar link", e); }
     Collections.sort(d.timed, new Comparator<Ev>() { public int compare(Ev a, Ev b) { return a.from != b.from ? Long.compare(a.from, b.from) : Long.compare(b.to, a.to); } }); return d;
@@ -98,9 +99,11 @@ final class Day {
   // ---- in words ----
   Ev next() { for (Ev e : timed) if (e.to > now) return e; return null; }
   static String brief(long t) { return Store.clock(t).replace(":00", ""); }
+  /** The time until something, the way one says it. */
+  static String span(long ms) { long m = Math.max(1, (ms + 30000) / 60000); return m < 60 ? m + " min" : m % 60 == 0 ? m / 60 + " h" : m / 60 + " h " + m % 60 + " min"; }
   String line() {
-    if (!linked) return "Tap to connect your Outlook calendar"; Ev n = next(); if (timed.isEmpty()) return whole.isEmpty() ? "A wide open day" : "Nothing at a set time"; if (n == null) return "All done for today";
-    int left = 0; for (Ev e : timed) if (e.to > now) left++; String more = left > 1 ? ", then " + (left - 1) + " more" : ""; return n.from <= now ? n.title + " until " + brief(n.to) + more : n.title + " at " + brief(n.from) + more;
+    if (!linked) return "Tap to connect your Outlook calendar"; Ev n = next(); if (n == null) return morrow != null ? (timed.isEmpty() ? "Nothing at a set time" : "All done for today") + ", tomorrow " + morrow.title + " at " + brief(morrow.from) : timed.isEmpty() ? whole.isEmpty() ? "A wide open day" : "Nothing at a set time" : "All done for today";
+    int left = 0; for (Ev e : timed) if (e.to > now) left++; String more = left > 1 ? ", then " + (left - 1) + " more" : ""; return n.from <= now ? n.title + ", " + span(n.to - now) + " left" + more : n.from - now <= 95 * 60000L ? n.title + " in " + span(n.from - now) + more : n.title + " at " + brief(n.from) + more;
   }
   String words() { StringBuilder s = new StringBuilder("Today's schedule. ").append(line()); for (Ev e : timed) s.append(". ").append(e.title).append(", ").append(Store.clock(e.from)).append(" to ").append(Store.clock(e.to)); for (Ev e : whole) s.append(". All day: ").append(e.title); return s.toString(); }
 }

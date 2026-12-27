@@ -26,22 +26,27 @@ import java.util.Random;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Draws the day. From left to right the hours go by, and the light over Madison goes by with them: the same 3D city, lit for the morning on the left and for the night on the right. The sun and the
+/** Draws the day, in two sheets: the sky behind, and the city with everything written on it in front. Between them the home screen itself moves the clouds, the rain, the snow, the birds and the stars. From left to right the hours go by, and the light over Madison goes by with them: the same 3D city, lit for the morning on the left and for the night on the right. The sun and the
  *  moon follow the paths they really take today, and the white line is now. */
 final class DayPic {
   private static final Typeface MED = Typeface.create("sans-serif-medium", Typeface.NORMAL), REG = Typeface.create("sans-serif", Typeface.NORMAL);
   private static final String[] LOOK = {"late", "sunrise", "day", "afternoon", "sunset", "dusk", "night"};
   private static final int[][] SKY = {{0xFF0A1330, 0xFF14264C, 0xFF2B4468}, {0xFF4F80C2, 0xFF8FA9D2, 0xFFFFD2A8}, {0xFF3D93DB, 0xFF82C6EE, 0xFFDAF1F6}, {0xFF4790D4, 0xFF93C8EA, 0xFFF6E7C2}, {0xFF3B589E, 0xFF7C80B4, 0xFFFFB67C}, {0xFF1B2459, 0xFF3A4180, 0xFF956A8C}, {0xFF0D1330, 0xFF1D2755, 0xFF3F4379}};
-  private final Canvas g; private final Context c; private final Day d; private final int W, H; private final float h0, h1, up, down, yb, yt; private final float[] knot; private double[] sun, moon; private double lit; private boolean wax; private RectF orb;
+  private Canvas g; private final Context c; private final Day d; private final int W, H; private final float h0, h1, up, down, yb, yt; private final float[] knot; private double[] sun, moon; private double lit; private boolean wax; private RectF orb;
 
-  static Bitmap paint(Context c, Day d, int w, int h, float k, float round) {
-    int pw = Math.round(w * k), ph = Math.round(h * k); Bitmap b = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888); Canvas g = new Canvas(b); g.scale(k, k); new DayPic(c, d, g, w, h).all();
-    // round corners, soft at the edge
-    Bitmap o = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setShader(new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)); new Canvas(o).drawRoundRect(new RectF(0, 0, pw, ph), round * k, round * k, p); b.recycle(); return o;
+  /** Something that moves: which drawing, and where it goes, in dp. */
+  static final class Move { final String what; final float x, y, w, h; Move(String what, float x, float y, float w, float h) { this.what = what; this.x = x; this.y = y; this.w = w; this.h = h; } @Override public String toString() { return what + Math.round(x) + "," + Math.round(y) + "," + Math.round(w) + "," + Math.round(h); } }
+  final List<Move> moves = new ArrayList<Move>(); Bitmap back, front; float nx, ny; private double[] cover; private String[] falls;
+  static DayPic paint(Context c, Day d, int w, int h, float k, float round) {
+    int pw = Math.round(w * k), ph = Math.round(h * k); DayPic p = new DayPic(c, d, null, w, h); Bitmap a = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888), b = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888);
+    p.g = new Canvas(a); p.g.scale(k, k); p.heaven(); p.g = new Canvas(b); p.g.scale(k, k); p.paths(); p.city(); p.now(); p.events(); p.words(); p.alive(); p.back = soft(a, round * k); p.front = soft(b, round * k); return p;
   }
+  /** Round corners, soft at the edge. */
+  private static Bitmap soft(Bitmap b, float r) { Bitmap o = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setShader(new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)); new Canvas(o).drawRoundRect(new RectF(0, 0, b.getWidth(), b.getHeight()), r, r, p); b.recycle(); return o; }
   private DayPic(Context c, Day d, Canvas g, int w, int h) {
     this.c = c; this.d = d; this.g = g; W = w; H = h; JSONObject wx = Store.obj(c, "madisonWx"); double[] s = suns(d.now); up = (float) wx.optDouble("rise", s[0]) / 60; down = (float) wx.optDouble("set", s[1]) / 60;
     float a = 6, b = 24; for (Day.Ev e : d.timed) a = Math.min(a, (float) Math.floor(hour(e.from))); h0 = Math.max(0, Math.min(a, (float) Math.floor(up))); h1 = b; float low = Math.min(W * .2307f, H * .52f); yb = H - low * .42f; yt = Math.min(62, H * .33f);
+    try { JSONObject o = Store.obj(c, "dayWx"); if (Store.day(d.now).equals(o.optString("day"))) { cover = list(o.getJSONArray("c")); JSONArray q = o.getJSONArray("k"); falls = new String[24]; for (int i = 0; i < 24; i++) falls[i] = q.optString(i, ""); } } catch (Exception e) { cover = null; falls = null; }
     knot = new float[] {up - 1.5f, up, up + 1.7f, down - 1.9f, down - .05f, down + .7f, down + 2}; for (int i = 1; i < 7; i++) knot[i] = Math.max(knot[i], knot[i - 1] + .05f);
     try { JSONObject o = Store.obj(c, "sky24"); if (Store.day(d.now).equals(o.optString("day"))) { sun = list(o.getJSONArray("sun")); moon = list(o.getJSONArray("moon")); lit = o.optDouble("lit", .5); wax = o.optBoolean("wax"); } } catch (Exception e) { sun = moon = null; }
     if (sun == null) { sun = new double[49]; for (int i = 0; i < 49; i++) { double f = (i / 2.0 - up) / Math.max(1, down - up); sun[i] = f <= 0 || f >= 1 ? -5 : Math.sin(Math.PI * f) * 30; } } if (moon == null) { double age = ((d.now / 86400000.0 + 2440587.5 - 2451550.1) / 29.530588853) % 1; lit = (1 - Math.cos(2 * Math.PI * age)) / 2; wax = age < .5; }
@@ -60,12 +65,24 @@ final class DayPic {
   /** 0 by day, 1 in full night. */
   private float dark(float h) { float a = (h - down - .3f) / 1.1f, b = (up - .3f - h) / 1.0f; return Math.max(0, Math.min(1, Math.max(a, b))); }
 
-  private void all() { heaven(); paths(); city(); now(); events(); words(); }
+  /** How much of the sky is covered at that hour, 0 to 1. */
+  private float grey(float h) { if (cover == null || cover.length < 24) return 0; float i = Math.max(0, Math.min(22.99f, h - .5f)); int k = (int) i; return (float) (cover[k] + (cover[k + 1] - cover[k]) * (i - k)) / 100; }
+  private String fall(float h) { return falls == null ? "" : falls[Math.max(0, Math.min(23, (int) h))]; }
+  /** The clouds stand where the forecast has them, with the rain or the snow under them; birds cross the light hours and the stars twinkle in the dark ones. */
+  private void alive() {
+    float top = yt - 12, step = 44; int n = 0; float n0 = hour(d.now);
+    // what falls, in strips side by side, as wide as the hours it lasts
+    for (int h = (int) h0; h < 24; h++) { String f = fall(h); if (f.isEmpty()) continue; int e = h; while (e + 1 < 24 && !fall(e + 1).isEmpty() && white(fall(e + 1)) == white(f)) e++; float a = Math.max(0, x(h)), b = Math.min(W, x(e + 1)), w = Math.max(20, b - a), t = 38; int k = Math.max(1, Math.round(w / t)); float y0 = top + 20, hh = H - 26 - y0; for (int i = 0; i < k && moves.size() < 9; i++) moves.add(new Move((white(f) ? "dy_snow" : "dy_rain") + (i % 2), a + w * i / k, y0, w / k, hh)); h = e; }
+    for (float u = step * .3f; u < W && n < 9; u += step) { float h = h0 + (h1 - h0) * u / W, q = grey(h); boolean wet = !fall(h).isEmpty(); int i = Math.round(u / step); if (!wet && (q < .28f || q < .6f && i % 2 == 0)) continue; float z = wet ? 1.12f : .72f + .4f * q, w = 62 * z, v = top + new float[] {3, 15, 7, 19}[i % 4] - (wet ? 6 : 0); boolean low = Math.abs(h - up) < .9f || Math.abs(h - down) < .9f; moves.add(new Move("dy_cloud" + i % 3 + (dark(h) > .5f ? wet ? "x" : "n" : low ? "s" : wet ? "g" : "d"), u - w / 2, v, w, w * .45f)); n++; }
+    if (n0 > up && n0 < down && fall(n0).isEmpty()) { float a = Math.max(0, x(up)), b = Math.min(W, x(down)), w = b - a; if (w > 70) moves.add(new Move("dy_birds", a, yt + 4, w, w * .36f)); }
+    float[][] night = {{Math.max(h0, 0), up - .6f}, {down + .9f, h1}}; for (float[] q : night) { float a = Math.max(0, x(q[0])), b = Math.min(W, x(q[1])); for (float u = a; u + 34 < b; u += 74) { float h = h0 + (h1 - h0) * (u + 30) / W; if (grey(h) < .7f && fall(h).isEmpty() && moves.size() < 20) moves.add(new Move("dy_stars", u, 4, Math.min(70, b - u), Math.min(70, b - u) * .8f)); } }
+  }
+  private static boolean white(String f) { return "snow".equals(f) || "blizzard".equals(f); }
 
   private void heaven() {
-    int n = 220, m = 40; int[] px = new int[n * m]; for (int i = 0; i < n; i++) { int[] s = sky(h0 + (h1 - h0) * i / (n - 1f)); for (int j = 0; j < m; j++) { float f = Math.min(1, j / (m * .86f)); px[j * n + i] = f < .6f ? mix(s[0], s[1], f / .6f) : mix(s[1], s[2], (f - .6f) / .4f); } }
+    int n = 220, m = 40; int[] px = new int[n * m]; for (int i = 0; i < n; i++) { float hr = h0 + (h1 - h0) * i / (n - 1f), q = Math.max(0, Math.min(1, (grey(hr) - .45f) / .5f)); q = q * q * (3 - 2 * q); int[] s = sky(hr).clone(); if (q > 0) { float dk = dark(hr); int[] e = {mix(0xFF7F95B4, 0xFF141B38, dk), mix(0xFFA6B8CC, 0xFF202A4E, dk), mix(0xFFD3DBE4, 0xFF38426A, dk)}; for (int j = 0; j < 3; j++) s[j] = mix(s[j], e[j], q * (dk > .5f ? .55f : .62f)); } for (int j = 0; j < m; j++) { float f = Math.min(1, j / (m * .86f)); px[j * n + i] = f < .6f ? mix(s[0], s[1], f / .6f) : mix(s[1], s[2], (f - .6f) / .4f); } }
     Bitmap b = Bitmap.createBitmap(px, n, m, Bitmap.Config.ARGB_8888); g.drawBitmap(b, null, new RectF(0, 0, W, H), new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG)); b.recycle();
-    Random r = new Random(4217); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); for (int i = 0; i < W * .55; i++) { float u = r.nextFloat() * W, v = r.nextFloat() * r.nextFloat() * yb, k = dark(h0 + (h1 - h0) * u / W); float q = r.nextFloat(), z = .35f + r.nextFloat() * r.nextFloat() * .9f; if (k < .05f) continue; p.setColor(Color.argb((int) (255 * k * (.35f + .6f * q)), 255, 250 - (i % 3) * 8, 236 + (i % 3) * 9)); g.drawCircle(u, v, z, p); }
+    Random r = new Random(4217); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); for (int i = 0; i < W * .55; i++) { float u = r.nextFloat() * W, v = r.nextFloat() * r.nextFloat() * yb, k = dark(h0 + (h1 - h0) * u / W) * (1 - .85f * grey(h0 + (h1 - h0) * u / W)); float q = r.nextFloat(), z = .35f + r.nextFloat() * r.nextFloat() * .9f; if (k < .05f) continue; p.setColor(Color.argb((int) (255 * k * (.35f + .6f * q)), 255, 250 - (i % 3) * 8, 236 + (i % 3) * 9)); g.drawCircle(u, v, z, p); }
     // the glow where the sun comes up and goes down
     for (float h : new float[] {up, down}) if (h > h0) { float u = x(h), q = W * .2f; Paint o = new Paint(); o.setShader(new RadialGradient(u, yb + 6, q, new int[] {0xB3FFE6B0, 0x4DFFBE84, 0x00FFA878}, new float[] {0, .4f, 1}, Shader.TileMode.CLAMP)); g.save(); g.scale(1, .72f, u, yb + 6); g.drawCircle(u, yb + 6, q, o); g.restore(); }
   }
@@ -89,25 +106,28 @@ final class DayPic {
   }
   /** The city, seven times over in the light of seven hours, each fading into the next where its hour comes. */
   private void city() {
-    float sh = W * .2307f, y = H - Math.min(sh, H * .52f); String s = season(c); BitmapFactory.Options o = new BitmapFactory.Options(); Bitmap sheet = null; Canvas q = null; float z = 1;
+    float sh = W * .2307f, y = H - Math.min(sh, H * .52f); String s = season(c), key = s + W + "x" + H + java.util.Arrays.toString(knot) + h0; if (key.equals(keptKey) && kept != null) { g.drawBitmap(kept, null, new RectF(0, y, W, y + sh), new Paint(Paint.FILTER_BITMAP_FLAG)); hours(); return; } BitmapFactory.Options o = new BitmapFactory.Options(); Bitmap sheet = null; Canvas q = null; float z = 1;
     for (int i = 0; i < 7; i++) {
       Bitmap b = null; try { InputStream in = c.getAssets().open("www/img/day/" + s + "_" + LOOK[i] + ".webp"); b = BitmapFactory.decodeStream(in, null, o); in.close(); } catch (Exception e) { Store.note(c, "the city of the schedule", e); } if (b == null) continue;
       if (sheet == null) { sheet = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888); q = new Canvas(sheet); q.drawBitmap(b, 0, 0, null); z = b.getWidth() / (float) W; }
       else { float a = x(knot[i - 1]) * z, e = x(knot[i]) * z; if (e <= 0) { q.drawColor(0, PorterDuff.Mode.CLEAR); q.drawBitmap(b, 0, 0, null); } else if (a < b.getWidth()) { Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG); Shader m = new LinearGradient(a, 0, Math.max(e, a + 1), 0, 0x00FFFFFF, 0xFFFFFFFF, Shader.TileMode.CLAMP), t = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); p.setShader(new ComposeShader(t, m, PorterDuff.Mode.DST_IN)); p.setXfermode(new android.graphics.PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)); q.drawRect(0, 0, b.getWidth(), b.getHeight(), p); } }
       b.recycle();
     }
-    if (sheet != null) { g.drawBitmap(sheet, null, new RectF(0, y, W, y + sh), new Paint(Paint.FILTER_BITMAP_FLAG)); sheet.recycle(); }
+    if (sheet != null) { g.drawBitmap(sheet, null, new RectF(0, y, W, y + sh), new Paint(Paint.FILTER_BITMAP_FLAG)); kept = sheet; keptKey = key; } hours();
+  }
+  private static Bitmap kept; private static String keptKey;
+  private void hours() {
     // the hours stand on a soft shade along the bottom edge
     Paint p = new Paint(); p.setShader(new LinearGradient(0, H - 34, 0, H, 0x00081230, 0x8C081230, Shader.TileMode.CLAMP)); g.drawRect(0, H - 34, W, H, p); TextPaint t = text(10.5f, MED, 0xE6FFFFFF); int step = W < 250 ? 6 : 3; for (int h = 0; h < 24; h++) if (h > h0 + .4f && h % step == 0 && h < h1) { String w = h == 12 ? "Noon" : (h % 12 == 0 ? 12 : h % 12) + (h < 12 ? " am" : " pm"); float u = x(h), l = t.measureText(w); if (u - l / 2 < 6 || u + l / 2 > W - 6) continue; g.drawText(w, u - l / 2, H - 7.5f, t); Paint k = new Paint(); k.setColor(0x73FFFFFF); g.drawRect(u - .4f, H - 21.5f, u + .4f, H - 18.5f, k); }
   }
-  private void now() { float n = hour(d.now); if (n < h0 || n > h1) return; float u = x(n), a = yt - 14; if (n > up - .2f && n < down + .2f) a = Math.min(H - 60, ySun(Math.max(up, Math.min(down, n)), top(sun, up, down)) + 16); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setShader(new LinearGradient(0, a, 0, H, new int[] {0x00FFFFFF, 0xF2FFFFFF, 0xF2FFFFFF}, new float[] {0, .22f, 1}, Shader.TileMode.CLAMP)); p.setShadowLayer(3, 0, 0, 0x66081230); g.drawRoundRect(new RectF(u - .9f, a, u + .9f, H - 19), .9f, .9f, p); p.setShader(null); p.setColor(0xFFFFFFFF); g.drawCircle(u, H - 19, 2.6f, p); }
+  private void now() { float n = hour(d.now); if (n < h0 || n > h1) return; float u = x(n), a = yt - 14; if (n > up - .2f && n < down + .2f) a = Math.min(H - 60, ySun(Math.max(up, Math.min(down, n)), top(sun, up, down)) + 16); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setShader(new LinearGradient(0, a, 0, H, new int[] {0x00FFFFFF, 0xF2FFFFFF, 0xF2FFFFFF}, new float[] {0, .22f, 1}, Shader.TileMode.CLAMP)); p.setShadowLayer(3, 0, 0, 0x66081230); g.drawRoundRect(new RectF(u - .9f, a, u + .9f, H - 19), .9f, .9f, p); p.setShader(null); p.setColor(0xFFFFFFFF); g.drawCircle(u, H - 19, 2.6f, p); nx = u; ny = H - 19; }
   private TextPaint text(float size, Typeface f, int col) { TextPaint t = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG); t.setTextSize(size); t.setTypeface(f); t.setColor(col); t.setShadowLayer(3.2f, 0, .6f, 0x99081230); return t; }
   private static String shortClock(long t) { return Store.fmt("h:mm", t).replace(":00", "") + (Store.fmt("a", t).toLowerCase(Locale.US).startsWith("a") ? " am" : " pm"); }
 
   /** Each event has its bar on the ground, as long as it lasts, and a label above it, held by a thin stem. */
   private void events() {
     if (d.timed.isEmpty()) return; float ch = 20, y1 = H - 27, y0 = Math.max(48, yt - 16); int lanes = Math.max(1, (int) ((y1 - 6 - y0) / (ch + 3))); Day.Ev next = d.next(); List<Object[]> l = null; int over = 0;
-    for (Day.Ev e : d.timed) { float a = Math.max(0, x(hour(e.from))), b = Math.min(W, x(Math.min(h1, hour(e.to)))); boolean past = e.to <= d.now; int col = tone(e.color); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(Color.argb(past ? 130 : 255, 255, 255, 255)); g.drawRoundRect(new RectF(a, y1 - 1, Math.max(a + 5, b), y1 + 5), 3, 3, p); p.setColor(past ? (col & 0xFFFFFF) | 0x99000000 : col); g.drawRoundRect(new RectF(a + .9f, y1 - .1f, Math.max(a + 4.1f, b - .9f), y1 + 4.1f), 2.1f, 2.1f, p); }
+    for (Day.Ev e : d.timed) { float a = Math.max(0, x(hour(e.from))), b = Math.min(W, x(Math.min(h1, hour(e.to)))); boolean past = e.to <= d.now; int col = tone(e.color); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(Color.argb(past ? 130 : 255, 255, 255, 255)); g.drawRoundRect(new RectF(a, y1 - 1, Math.max(a + 5, b), y1 + 5), 3, 3, p); p.setColor(past ? (col & 0xFFFFFF) | 0x99000000 : col); boolean on = e.from <= d.now && !past; if (on) { p.setColor((col & 0xFFFFFF) | 0x66000000); g.drawRoundRect(new RectF(a + .9f, y1 - .1f, Math.max(a + 4.1f, b - .9f), y1 + 4.1f), 2.1f, 2.1f, p); p.setColor(col); b = Math.max(a + 5, Math.min(b, x(hour(d.now)))); } g.drawRoundRect(new RectF(a + .9f, y1 - .1f, Math.max(a + 4.1f, b - .9f), y1 + 4.1f), 2.1f, 2.1f, p); }
     // the names: whole ones clear of the sun if that works for all of them, shorter ones if not
     float m = Math.min(W * .66f, 250); float[][] wide = {{m, m}, {m, W * .36f}, {W * .46f, W * .36f}, {W * .36f, W * .3f}}; int best = 999;
     for (int go = 0; go < 8 && best > 0; go++) { List<Object[]> t = new ArrayList<Object[]>(); int[] miss = place(t, next, lanes, ch, y1, wide[go / 2], m, go % 2 == 0); int bad = miss[0] * 10 + miss[1]; if (bad < best) { best = bad; l = t; over = miss[0]; } }

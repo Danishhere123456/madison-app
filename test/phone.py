@@ -342,7 +342,8 @@ def cal():
     say(sh(f'content query --uri {U}events --projection title:dtstart:calendar_id'))
 def put():
     """Add the widgets from the app's own settings."""
-    for k,t in(('Long','^Add Madison'),('Day','^Add today'),('Task','^Add the tasks')):
+    time.sleep(12)
+    for k,t in(('Day','^Add today'),('Long','^Add Madison'),('Task','^Add the tasks')):
         for go in range(4):
             if not dialog():press(t)
             for _ in range(5):
