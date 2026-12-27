@@ -65,16 +65,18 @@ def tasks():
     sh('input keyevent 4');time.sleep(2);sh('input keyevent 4');time.sleep(3);shot('tasks_closed')
 def has(k):return len(re.findall(r'provider=ProviderId\{user:0, app:\d+, cmp:ComponentInfo\{'+P+'/'+P+r'\.'+k+r'\}\}',sh('dumpsys appwidget')))
 def dialog():return 'AddItemActivity' in sh('dumpsys activity activities | grep -i resumed')
+def settings():
+    for i in range(6):
+        if any('Close' in(n.get('text'),n.get('content-desc')) for n in ui()):return i
+        at(393,85);time.sleep(4)
+    return -1
 def widgets():
-    time.sleep(15)
-    at(393,85);time.sleep(6);shot('settings')
+    time.sleep(12);say('settings open after taps:',settings());shot('settings')
     for k,y in(('Left',279),('Task',383),('Right',331),('View',175),('Long',227)):
         if k not in open('test/widgets.txt').read():continue
         for go in range(4):
             if not dialog():
-                sh(f'am start -n {P}/.Main');time.sleep(4)
-                if go:at(393,85);time.sleep(5)
-                at(150,y)
+                sh(f'am start -n {P}/.Main');time.sleep(3);settings();at(150,y)
                 for _ in range(6):
                     time.sleep(2)
                     if dialog():break

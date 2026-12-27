@@ -39,7 +39,14 @@ final class Widgets {
   /** How much of the picture stays hidden between the two halves: none, it is cut straight down the middle, unless you set some. */
   static int gap(Context c) { return Math.max(0, Store.obj(c, "madSet").optInt("gap", 0)); }
   /** How round the home screen's widgets are. */
-  static float round(Context c) { int id = android.content.res.Resources.getSystem().getIdentifier("system_app_widget_background_radius", "dimen", "android"); return id != 0 ? c.getResources().getDimension(id) : 22 * density(c); }
+  static float round(Context c) { int id = android.content.res.Resources.getSystem().getIdentifier("system_app_widget_background_radius", "dimen", "android"); float r = id != 0 ? c.getResources().getDimension(id) : 22 * density(c); return Math.min(r, most(c)); }
+  private static float most = -1;
+  /** Home screens round every other widget themselves, usually by 16 at most, so the outer corners of the two halves follow the same limit. */
+  private static float most(Context c) {
+    if (most >= 0) return most; float m = 16 * density(c);
+    try { android.content.pm.ResolveInfo h = c.getPackageManager().resolveActivity(new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY); android.content.res.Resources q = c.getPackageManager().getResourcesForApplication(h.activityInfo.packageName); int id = q.getIdentifier("enforced_rounded_corner_max_radius", "dimen", h.activityInfo.packageName); if (id != 0) m = q.getDimension(id); } catch (Exception e) { /* the usual limit */ }
+    return most = m;
+  }
 
   static boolean tall(int w, int h, boolean pano) { return !pano && w < h * 1.45f; }
   /** Letter sizes that fill a widget of this size: clock, date, am and pm, place; then the room the words take, across and down. */
