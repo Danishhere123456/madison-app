@@ -41,7 +41,7 @@ import org.json.JSONObject;
 /** The live wallpaper: the simulation itself, always running while the home screen is in sight and fast asleep otherwise. It is two screens wide and slides along with the pages.
  *  It fills the screen, or it runs only inside the frame of a widget; the widgets on top are then clear glass with the clocks, the prayers and the tasks. */
 public class Wall extends WallpaperService {
-  private static final List<En> ALL = new ArrayList<En>(); private static long asked = -1; private static boolean was;
+  private static final List<En> ALL = new ArrayList<En>(); static final int COMMON = 4; private static long asked = -1; private static boolean was;
   /** Is it the wallpaper of this phone right now? */
   static boolean live(Context c) {
     long n = SystemClock.elapsedRealtime(); if (asked >= 0 && n - asked < 1500) return was; asked = n;
@@ -58,6 +58,8 @@ public class Wall extends WallpaperService {
   static boolean blind(Context c) { return "finger".equals(how(c)) || !told(c); }
   static boolean drifting(Context c) { return "drift".equals(how(c)) || "deaf".equals(Store.get(c, "wallPages")) && "auto".equals(how(c)); }
   static String launcher(Context c) { try { return c.getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY).activityInfo.packageName; } catch (Exception e) { return ""; } }
+  /** Is the phone saving its battery? Then the lake runs calmer too. */
+  static boolean saving(Context c) { try { return ((android.os.PowerManager) c.getSystemService(POWER_SERVICE)).isPowerSaveMode(); } catch (Exception e) { return false; } }
   private static boolean felt;
   /** A clear widget was touched, so its page is the one in front. */
   static void touched(Context c, boolean right, boolean left) { if (!felt && "auto".equals(how(c)) && !"deaf".equals(Store.get(c, "wallPages")) && blind(c)) { Store.set(c, "wallPages", "deaf"); again(); return; } for (En e : ALL) if (!e.isPreview() && blind(c) && !drifting(c) && e.pages() == 2 && (left || right)) e.go(right ? 1 : 0); }
@@ -70,7 +72,7 @@ public class Wall extends WallpaperService {
   @Override public Engine onCreateEngine() { return new En(); }
 
   final class En extends Engine {
-    VirtualDisplay display; Presentation win; FrameLayout root, box; Eyes web; int W, H; boolean seen, band; Rect frame; float at; private long sent, since;
+    VirtualDisplay display; Presentation win; FrameLayout root, box; Eyes web; int W, H; boolean seen, band; Rect frame; float at; private long since; private final Runnable late = new Runnable() { public void run() { free = false; sight(); } }; private boolean free;
     /** off and step: what the home screen says. own: where the finger, or the slow drift, has taken the view, from 0 to 1. at page p. */
     float off, step, own; int p; private boolean heard, changed; private int gest; private float dx, dy, from; private long wide, high; private ValueAnimator glide; private VelocityTracker pace; private BroadcastReceiver keys;
 
@@ -110,7 +112,8 @@ public class Wall extends WallpaperService {
     }
     private void tell2() { if (!isPreview()) Web.MAIN.postDelayed(new Runnable() { public void run() { forget(); if (live(App.me)) Widgets.glass(App.me); } }, 600); }
     float page() { return step > 0.001f ? off / step : 0; }
-    int pages() { int n = Store.p(Wall.this).getInt("wallN", 0); return n > 1 ? n : step > .01f && step < .99f ? Math.min(9, Math.round(1 / step) + 1) : 2; }
+    /** How many pages there are: what the settings say, else what the home screen says, else two for the two halves and four for the rest. */
+    int pages() { int n = Store.p(Wall.this).getInt("wallN", 0); if (n > 1) return n; if (told(Wall.this) && step > .01f && step < .99f) return Math.min(9, Math.round(1 / step) + 1); return framed(Wall.this) && Widgets.two(Wall.this) ? 2 : COMMON; }
     private float share(int k) { return Math.max(0, Math.min(1, k / (float) (pages() - 1))); }
     /** How far across the city the view is, from 0 to 1. */
     private float across() { return drifting(Wall.this) || blind(Wall.this) ? own : off; }
@@ -123,12 +126,14 @@ public class Wall extends WallpaperService {
     }
     private float left() { return box.getTranslationX() + web.w.getTranslationX(); }
     /** Tell the page which part of it is in sight, so that words stay readable. */
-    private void sight() { if (web == null || web.w == null) return; float d = getResources().getDisplayMetrics().density, a = frame == null ? -left() : band ? Math.max(0, -left()) : -web.w.getTranslationX(); web.run("window.__see&&__see(" + a / d + "," + (a + (frame == null ? W : frame.width())) / d + "," + across() + ")"); }
+    private void sight() { if (web == null || web.w == null) return; float d = getResources().getDisplayMetrics().density, a = frame == null ? -left() : band ? Math.max(0, -left()) : -web.w.getTranslationX(); web.run("window.__see&&__see(" + a / d + "," + (a + (frame == null ? W : frame.width())) / d + "," + across() + "," + drifting(Wall.this) + ")"); }
+    /** About to move: have all of it painted, not only the part in sight. */
+    private void widen() { if (!free && web != null) { free = true; web.run("window.__full&&__full()"); } }
     /** Glide to a page. */
     void go(int k) { k = Math.max(0, Math.min(pages() - 1, k)); if (k != p) { p = k; Store.p(Wall.this).edit().putInt("wallP", p).apply(); } slide(share(p), 340); }
     private void slide(float to, int ms) {
-      if (glide != null) glide.cancel(); if (Math.abs(to - own) < .0005f) { own = to; place(); sight(); return; } glide = ValueAnimator.ofFloat(own, to); glide.setDuration(ms); glide.setInterpolator(new DecelerateInterpolator(1.7f));
-      glide.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(ValueAnimator v) { own = (Float) v.getAnimatedValue(); place(); } }); glide.addListener(new AnimatorListenerAdapter() { @Override public void onAnimationEnd(Animator a) { sight(); } }); glide.start();
+      if (glide != null) glide.cancel(); if (Math.abs(to - own) < .0005f) { own = to; place(); free = false; sight(); return; } widen(); glide = ValueAnimator.ofFloat(own, to); glide.setDuration(ms); glide.setInterpolator(new DecelerateInterpolator(1.7f));
+      glide.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(ValueAnimator v) { own = (Float) v.getAnimatedValue(); place(); } }); glide.addListener(new AnimatorListenerAdapter() { @Override public void onAnimationEnd(Animator a) { free = false; sight(); } }); glide.start();
     }
     /** To one end of the city and back, slowly, for as long as the home screen is in sight. */
     private void drift() {
@@ -141,21 +146,20 @@ public class Wall extends WallpaperService {
       if (moved && (gest == 1 || n - wide < 1500)) { changed = true; if (!"told".equals(Store.get(c, "wallPages"))) { boolean was = blind(c) || drifting(c); learn("told"); if (was) { if (glide != null) glide.cancel(); if (frame != null) { Store.p(c).edit().remove("wallFrame").apply(); build(); Widgets.paint(c, false, null); return; } } /* now that pages are known, the widget has to be found once more */ } }
       // some say it only when you come back: enough to know where you are
       else if (moved && blind(c) && !drifting(c) && xs > .01f && xs < .99f) go(Math.round(x / xs));
-      place(); if (n - sent > 150) { sent = n; sight(); }
+      if (moved) widen(); place(); Web.MAIN.removeCallbacks(late); Web.MAIN.postDelayed(late, 260);
     }
     @Override public void onVisibilityChanged(boolean v) { seen = v; since = SystemClock.uptimeMillis(); high = 0; if (web == null || web.w == null) return; if (v) wake(); else { if (drifting(Wall.this) && glide != null) glide.cancel(); web.w.onPause(); } }
-    private void wake() { if (web == null || web.w == null) return; web.w.onResume(); web.w.resumeTimers(); web.run("window.__wake&&__wake()"); drift(); sight(); }
+    private void wake() { if (web == null || web.w == null) return; web.w.onResume(); web.w.resumeTimers(); web.run("window.__wake&&__wake(" + saving(Wall.this) + ")"); drift(); sight(); }
 
     // ---- touch: the home screen keeps every gesture, the picture feels it too ----
     @Override public void onTouchEvent(MotionEvent e) {
       super.onTouchEvent(e); if (web == null || web.w == null) return; Context c = Wall.this; int a = e.getActionMasked(); float x = e.getX(), y = e.getY(), slop = 10 * getResources().getDisplayMetrics().density; long n = SystemClock.uptimeMillis(); felt = true; boolean mine = blind(c) && !drifting(c);
-      if (a == MotionEvent.ACTION_DOWN) { dx = x; dy = y; gest = 0; changed = false; if (mine && glide != null) glide.cancel(); from = own; if (pace != null) pace.recycle(); pace = VelocityTracker.obtain(); pace.addMovement(e); send("d", x, y); sent = n; }
+      if (a == MotionEvent.ACTION_DOWN) { dx = x; dy = y; gest = 0; changed = false; if (mine && glide != null) glide.cancel(); from = own; if (pace != null) pace.recycle(); pace = VelocityTracker.obtain(); pace.addMovement(e); send("d", x, y); }
       else if (a == MotionEvent.ACTION_MOVE) {
-        if (pace != null) pace.addMovement(e); if (n - sent >= 24) { sent = n; send("m", x, y); }
-        if (gest == 0 && Math.hypot(x - dx, y - dy) > slop) { gest = Math.abs(x - dx) > Math.abs(y - dy) ? 1 : 2; if (gest == 1) { dx = x; dy = y; } }
+        if (pace != null) pace.addMovement(e); if (gest == 0 && Math.hypot(x - dx, y - dy) > slop) { gest = Math.abs(x - dx) > Math.abs(y - dy) ? 1 : 2; if (gest == 1) { dx = x; dy = y; widen(); } }
         if (gest == 1) { wide = n; if (mine && n > high) { own = Math.max(0, Math.min(1, from - (x - dx) / W / (pages() - 1))); place(); } }
       } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-        boolean up = a == MotionEvent.ACTION_UP; send(up ? "u" : "c", x, y); float v = 0; if (pace != null) { pace.addMovement(e); pace.computeCurrentVelocity(1000); v = pace.getXVelocity() / getResources().getDisplayMetrics().density; pace.recycle(); pace = null; } float go = x - dx;
+        boolean up = a == MotionEvent.ACTION_UP; send(up && gest == 0 ? "u" : "c", x, y); float v = 0; if (pace != null) { pace.addMovement(e); pace.computeCurrentVelocity(1000); v = pace.getXVelocity() / getResources().getDisplayMetrics().density; pace.recycle(); pace = null; } float go = x - dx;
         if (gest == 2) { if (y - dy < -H * .1f) high = n + 7000; else if (y - dy > H * .06f) high = 0; } // swiped up: the list of apps, whose own pages are not ours
         if (gest == 1 && n <= high) high = n + 4000;
         else if (gest == 1 && !drifting(c)) {
@@ -187,14 +191,15 @@ public class Wall extends WallpaperService {
     final class Eyes extends Web {
       Eyes(Context view) { super(Wall.this, view); }
       @Override void lost() { MAIN.post(new Runnable() { public void run() { if (web == Eyes.this) build(); } }); }
-      @JavascriptInterface public String wall() { try { float d = getResources().getDisplayMetrics().density; int wd = Math.round((frame != null ? frame.width() : W) / d), hd = Math.round((frame != null ? frame.height() : H) / d); float[] f = Widgets.fit(wd, frame != null ? hd : 172, true); return new JSONObject().put("pano", true).put("band", frame != null).put("screen", W / d).put("wide", frame != null ? frame.width() / d : W / d).put("left", f[4]).put("clear", f[5]).put("round", band ? Widgets.round(c) / d : 0).put("clearBg", frame != null).toString(); } catch (Exception e) { return "{\"pano\":true}"; } }
+      @JavascriptInterface public String wall() { try { float d = getResources().getDisplayMetrics().density; int wd = Math.round((frame != null ? frame.width() : W) / d), hd = Math.round((frame != null ? frame.height() : H) / d); float[] f = Widgets.fit(wd, frame != null ? hd : 172, frame == null || Widgets.two(c)); return new JSONObject().put("pano", true).put("band", frame != null).put("screen", W / d).put("wide", frame != null ? frame.width() / d : W / d).put("left", f[4]).put("clear", f[10]).put("round", band ? Widgets.round(c) / d : 0).put("clearBg", frame != null).put("saver", saving(c)).put("pace", Store.get(c, "wallPace")).toString(); } catch (Exception e) { return "{\"pano\":true}"; } }
       /** A phone that cannot keep up: leave the finger to the home screen alone, so that nothing ever has to wait for the picture. A tap still counts. */
       @JavascriptInterface public void slow(final boolean on) { MAIN.post(new Runnable() { public void run() { setTouchEventsEnabled(!on || blind(c)); } }); }
       @JavascriptInterface public void up() { android.util.Log.i("Madison", "the live wallpaper runs"); MAIN.post(new Runnable() { public void run() { sight(); } }); }
-      @JavascriptInterface public void look(final String ink, final String tones, final int temp) { MAIN.post(new Runnable() { public void run() {
-        String t = ink + tones + temp; if (t.equals(Store.get(c, "wallLook"))) return; Store.p(c).edit().putString("wallLook", t).putString("wallTones", tones).putString("wallInk", ink).putInt("wallTemp", temp).apply(); colours(); if (!isPreview() && live(c)) Widgets.glass(c);
+      @JavascriptInterface public void look(final String ink, final String tones, final String temps) { MAIN.post(new Runnable() { public void run() {
+        String t = ink + tones + temps; if (t.equals(Store.get(c, "wallLook"))) return; Store.p(c).edit().putString("wallLook", t).putString("wallTones", tones).putString("wallInk", ink).putString("wallTemps", temps).apply(); colours(); if (!isPreview() && live(c)) Widgets.glass(c);
       } }); }
-      @JavascriptInterface public void changed(String k) {}
+      /** The live page has fresh weather and prayer times: nobody else has to ask for them. */
+      @JavascriptInterface public void changed(String k) { if (!"live".equals(k)) return; Widgets.lastFresh = System.currentTimeMillis(); MAIN.post(new Runnable() { public void run() { Pray.plan(c); Widgets.overlays(c); } }); }
       @JavascriptInterface public void haptic(String k) {}
     }
   }

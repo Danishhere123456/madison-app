@@ -7,14 +7,16 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.PowerManager;
 
-/** Every five minutes while the phone is in use: ask for everything again and repaint. Asleep in a pocket it waits, and catches up the moment the phone wakes. */
+/** The app's only timer. It never wakes a sleeping phone and lets Android choose the moment. Painted widgets are renewed every twenty minutes while the phone is in use; over the live
+ *  wallpaper there is nothing to paint, the page asks for news itself whenever it is seen, and an hourly look that the prayer times are still fresh is enough. */
 public class Tick extends BroadcastReceiver {
-  static final long FIVE = 300000;
+  static final long PAINT = 20 * 60000L, HOUR = 3600000L;
   static void next(Context c) {
-    try { AlarmManager m = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); long t = (System.currentTimeMillis() / FIVE + 1) * FIVE + 1500; if (!Widgets.any(c)) t += 11 * FIVE; PendingIntent p = PendingIntent.getBroadcast(c, 5, new Intent(c, Tick.class).setAction("tick"), Widgets.NOW); try { m.setExact(AlarmManager.RTC, t, p); } catch (SecurityException e) { m.set(AlarmManager.RTC, t, p); } } catch (Exception e) { Store.note(c, "five minute alarm", e); }
+    try { AlarmManager m = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); m.set(AlarmManager.RTC, System.currentTimeMillis() + (Widgets.painted(c) && !Wall.saving(c) ? PAINT : HOUR), PendingIntent.getBroadcast(c, 5, new Intent(c, Tick.class).setAction("tick"), Widgets.NOW)); } catch (Exception e) { Store.note(c, "the timer", e); }
   }
   @Override public void onReceive(Context c, Intent i) {
-    next(c); Pray.plan(c); boolean awake = ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive(); if ("tick".equals(i.getAction()) && !awake && System.currentTimeMillis() - Widgets.lastPaint < 3 * FIVE) return;
-    final Runnable end = ViewWidget.held(goAsync(), 25000); if (Wall.live(c) && Wall.seen()) Wall.tell("window.__refresh&&__refresh()"); Widgets.paint(c, true, new Runnable() { public void run() { Pray.plan(App.me); end.run(); } });
+    next(c); Pray.plan(c); long t = System.currentTimeMillis(); boolean awake = ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive(), old = t - Widgets.lastFresh > 6 * HOUR && t - Store.p(c).getLong("madFresh", 0) > 6 * HOUR;
+    if ("tick".equals(i.getAction()) && !old && (!awake || !Widgets.painted(c))) return; if ("tick".equals(i.getAction()) && !Widgets.any(c) && !old) return;
+    final Runnable end = ViewWidget.held(goAsync(), 25000); Widgets.paint(c, true, new Runnable() { public void run() { Store.p(App.me).edit().putLong("madFresh", System.currentTimeMillis()).apply(); Pray.plan(App.me); end.run(); } });
   }
 }

@@ -249,12 +249,38 @@ def blindframe():
     for k in range(4):
         sett();tap(w*.222,h*.186);time.sleep(4)
         if prefs('wallMode')=='frame':break
-    where_('frame');home();time.sleep(15)
+    where_('frame');home();time.sleep(12)
     for k in range(3):swipe(-1)
-    swipe(1);time.sleep(4);shot('bf_hint');tap(w*.5,h*.27);time.sleep(25);say('frame',prefs('wallFrame'));shot('bf_left');swipe(1);time.sleep(2);shot('bf_right');swipe(-1);time.sleep(2);shot('bf_back');swipe(-1);time.sleep(2);shot('bf_first')
+    for k in range(3):
+        shot(f'bf_hint{k}');tap(w*.5,h*.25);time.sleep(9)
+        if prefs('wallFrame'):break
+        swipe(1)
+    time.sleep(20);say('frame',prefs('wallFrame'),'on page',k);shot('bf_p0');swipe(1);time.sleep(2);shot('bf_p1');swipe(1);time.sleep(2);shot('bf_p2');swipe(-1);time.sleep(2);shot('bf_p1b');swipe(-1);time.sleep(2);shot('bf_p0b')
     reel('blindframe',24,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(1,1500),time.sleep(3),slow(-1,400),time.sleep(3)))
+def five():
+    """The prayer label under Madison: open the five, close them again."""
+    home();time.sleep(3);shot('five_0')
+    for x,y in((.25,.235),(.25,.255)):
+        tap(WH[0]*x,WH[1]*y);time.sleep(4);shot(f'five_{y}')
+        if 'true' in str(sh(f"grep open /data/data/{P}/shared_prefs/m.xml")):break
+    say('open?',sh(f"grep open /data/data/{P}/shared_prefs/m.xml").strip())
+def ticks():
+    """Processor time used by the app and by its page's own process, in hundredths of a second."""
+    t={}
+    for l in sh("ps -A -o PID,NAME | grep -E 'danish|webview:sandboxed|webview_zygote'").split('\n'):
+        q=l.split()
+        if len(q)<2 or 'zygote' in q[1]:continue
+        a=sh(f'cat /proc/{q[0]}/stat').rsplit(')',1)[-1].split()
+        if len(a)>13:t[q[1][-24:]+' '+q[0]]=int(a[11])+int(a[12])
+    return t
+def used(name,secs):
+    a=ticks();t=time.time();time.sleep(secs);b=ticks();d=time.time()-t;say(f'{name}: '+(', '.join(f'{k} {(b[k]-a.get(k,0))/d:.1f}%' for k in b if k in a) or 'nothing runs'))
+def rest():
+    """What it costs: in use, left alone, behind another app, with the screen off."""
+    home();time.sleep(8);used('home screen, just touched',5);time.sleep(4);used('home screen, left alone',12);time.sleep(45);used('home screen, long alone',12);say(sh('dumpsys alarm | grep -iE -A4 "danish" | grep -iE "tag|type|when|RTC" | head -12'))
+    sh('am start -a android.settings.SETTINGS');time.sleep(12);used('behind another app',20);sh('input keyevent 223');time.sleep(8);used('screen off',20);sh('input keyevent 224');time.sleep(2);sh('wm dismiss-keyguard');time.sleep(6);shot('awake')
 def drift():
-    w,h=WH;sett();shot('move_settings');tap(w*.80,h*.32);time.sleep(4);where_('drift?');shot('move_settings_b');home();swipe(1)
+    w,h=WH;sett();shot('move_settings');tap(w*.222,h*.374);time.sleep(4);where_('drift?');shot('move_settings_b');home();swipe(1)
     for k in range(4):shot(f'drift_{k}');time.sleep(11)
 def report():
     a=sh('dumpsys dropbox --print data_app_anr');i=a.find('"main"');say('no pulse:',prefs('noPulse'));say('--- main thread at the ANR:',a[i:i+5200] if i>=0 else 'none')
