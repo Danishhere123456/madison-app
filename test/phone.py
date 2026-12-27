@@ -64,7 +64,7 @@ def tasks():
     [(sh(f'input text "{x}"'),time.sleep(2)) for x in('buy%smilk%sand%seggs%s','tomorrow,%scall%smom%s','at%s5pm%salso%sfinish%s','the%schem%slab%sreport%s','by%smonday%sand%sum%s','laundry')];time.sleep(5);shot('tasks_typed');sh('input keyevent 66');time.sleep(3);shot('tasks_added');say('tasks saved:',(prefs('tasks') or '')[:700])
     sh('input keyevent 4');time.sleep(2);sh('input keyevent 4');time.sleep(3);shot('tasks_closed')
 def widgets():
-    for k,y in(('left',240),('right',292),('tasks',345),('view',175)):
+    for k,y in(('left',240),('tasks',345),('right',292),('view',175)):
         sh(f'am start -n {P}/.Main');time.sleep(3)
         if k=='left':at(393,85);time.sleep(3);shot('settings')
         at(150,y);time.sleep(5);shot('pin_'+k);at(330,897);time.sleep(5)
@@ -89,14 +89,28 @@ def wtouch():
         q=mid(k[0]);tap(q[0],q[1]);time.sleep(1.5);shot('widget_prayer_ticked');time.sleep(8);shot('widget_prayer_8s')
         z=[n for n in ui() if n['resource-id'].endswith(':id/shut')]
         if z:q=mid(z[0]);tap(q[0],q[1]);time.sleep(2);shot('widget_five_shut')
-    film()
 def film():
     """Two taps on the Capitol on the right-hand page, one on the lake, one on the pavilion, all on film."""
-    sh('screencap -p /data/local/tmp/a.png');r=[mid(n)[2] for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',r)
-    if len(r)<2:return
-    a,b,c,d=r[1];w,h=c-a,d-b;v=subprocess.Popen(['adb','shell','screenrecord --size 720x1600 --bit-rate 6000000 --time-limit 60 /data/local/tmp/v.mp4']);time.sleep(3);t0=time.time()
+    for i in range(5):swipe(-1)
+    for i in range(4):
+        l=ui();r=[n for n in l if n['resource-id'].endswith(':id/root')];p=[mid(n)[2] for n in l if n['resource-id'].endswith((':id/day',':id/list',':id/none',':id/greet'))]
+        r=[mid(n)[2] for n in r];r=[q for q in r if not any(q[0]<=k[0]<=q[2] and q[1]<=k[1]<=q[3] for k in p)]
+        if r:break
+        swipe(1)
+    say('right half',r);shot('right_page')
+    if not r:return
+    a,b,c,d=r[0];w,h=c-a,d-b;v=subprocess.Popen(['adb','shell','screenrecord --size 720x1600 --bit-rate 6000000 --time-limit 50 /data/local/tmp/v.mp4']);time.sleep(3);t0=time.time()
     for x,y,p in((.20,.45,1.2),(.20,.45,14),(.62,.74,12),(.39,.74,12)):say('tap',x,y,round(time.time()-t0,1));tap(a+w*x,b+h*y);time.sleep(p)
     v.wait(timeout=60);time.sleep(2);adb('pull','/data/local/tmp/v.mp4','shots/touch.mp4',t=60)
+def seam():
+    """Slowly from the left page to the right one and back, on film."""
+    for i in range(5):swipe(-1)
+    for i in range(4):
+        if any(n['resource-id'].endswith(':id/pill') for n in ui()):break
+        swipe(1)
+    shot('seam_left');w,h=WH;v=subprocess.Popen(['adb','shell','screenrecord --bit-rate 16000000 --time-limit 30 /data/local/tmp/s.mp4']);time.sleep(3)
+    sh(f'input swipe {int(w*.92)} {int(h*.60)} {int(w*.08)} {int(h*.60)} 6000',t=40);time.sleep(3);shot('seam_right');sh(f'input swipe {int(w*.08)} {int(h*.60)} {int(w*.92)} {int(h*.60)} 6000',t=40)
+    v.wait(timeout=70);time.sleep(2);adb('pull','/data/local/tmp/s.mp4','shots/seam.mp4',t=60)
 def wtasks():
     l=where('list');say('list',[n['bounds'] for n in l])
     if not l:return

@@ -37,7 +37,9 @@ final class Widgets {
   /** Width and height in dp, as the home screen shows it upright. */
   static int[] size(Context c, int id, int w0, int h0) { Bundle o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id); int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT); return new int[] {w > 60 ? w : w0, h > 60 ? h : h0}; }
   /** What one home screen page hides between the two halves. */
-  static int gap(Context c, int w) { return Math.max(8, Math.min(90, Math.round(screen(c).x / density(c)) - w)); }
+  static int gap(Context c, int w) { int own = Store.obj(c, "madSet").optInt("gap", -1); return own >= 0 ? own : Math.max(0, Math.min(90, Math.round(screen(c).x / density(c)) - w)); }
+  /** How round the home screen's widgets are. */
+  static float round(Context c) { int id = android.content.res.Resources.getSystem().getIdentifier("system_app_widget_background_radius", "dimen", "android"); return id != 0 ? c.getResources().getDimension(id) : 22 * density(c); }
 
   static boolean tall(int w, int h, boolean pano) { return !pano && w < h * 1.45f; }
   /** Letter sizes that fill a widget of this size: clock, date, am and pm, place; then the room the words take, across and down. */
@@ -50,7 +52,7 @@ final class Widgets {
   static Engine.Job job(Context c, String kind, int[] widgets, int w, int h, boolean pano) {
     Engine.Job j = new Engine.Job(); j.kind = kind; j.widgets = widgets; j.h = h; j.pano = pano; j.gap = pano ? gap(c, w) : 0; j.w = pano ? 2 * w + j.gap : w; j.d = Math.min(3f, density(c)); if ("view".equals(kind)) { float[] f = fit(w, h, pano); j.left = f[4]; j.clear = f[5]; }
     // Android lets a widget hold one and a half screens of pictures: stay well inside that
-    Point s = screen(c); double room = 6.0 * s.x * s.y * .62, one = 2.0 * w * h * j.d * j.d; if (one * 2 > room) { j.d *= (float) Math.sqrt(room / (one * 2)); one = room / 2; } j.frames = (int) Math.max(2, Math.min(4, room / one)); return j;
+    Point s = screen(c); double room = 6.0 * s.x * s.y * .62, one = (pano ? 4.0 : 2.0) * w * h * j.d * j.d; if (one * 2 > room) { j.d *= (float) Math.sqrt(room / (one * 2)); one = room / 2; } j.frames = (int) Math.max(2, Math.min(4, room / one)); return j;
   }
   static List<Engine.Job> jobs(Context c) {
     List<Engine.Job> l = new ArrayList<Engine.Job>();
@@ -89,7 +91,7 @@ final class Widgets {
     boolean dark = "dark".equals(out.optString("ink"));
     for (int id : j.widgets) {
       boolean rt = j.pano && right(c, id); int page = j.pano ? (j.w - j.gap) / 2 : j.w; List<Bitmap> l = pics;
-      if (j.pano) { l = new ArrayList<Bitmap>(); for (Bitmap b : pics) { int w = Math.round(b.getWidth() * (float) page / j.w); l.add(Engine.cut(b, rt ? b.getWidth() - w : 0, w)); } }
+      if (j.pano) { l = new ArrayList<Bitmap>(); for (Bitmap b : pics) { int w = Math.round(b.getWidth() * (float) page / j.w); l.add(Engine.cut(b, rt ? b.getWidth() - w : 0, w, rt, round(c) / density(c) * w / page)); } }
       RemoteViews v = "tasks".equals(j.kind) ? tasks(c, id, j.h) : view(c, id, page, j.h, dark, j.pano, rt, out); pictures(c, v, l, act);
       if (!"tasks".equals(j.kind)) { try { zones(c, v, id, page, j.h, rt ? page + j.gap : 0, out.optJSONObject("parts")); } catch (Exception e) { Store.note(c, "touch areas", e); } JSONArray say = act ? null : out.optJSONArray("say"); if (say != null && j.x >= 0 && (!j.pano || rt == j.x > .5f)) bubble(c, v, id, say, rt); }
       m.updateAppWidget(id, v); seen.add(id); if ("tasks".equals(j.kind)) m.notifyAppWidgetViewDataChanged(id, R.id.list);
@@ -103,7 +105,7 @@ final class Widgets {
     if (l.size() > 1) v.addView(R.id.box, f);
   }
   private static RemoteViews view(Context c, int id, int w, int h, boolean dark, boolean pano, boolean rt, JSONObject out) {
-    boolean tall = tall(w, h, pano); RemoteViews v = new RemoteViews(c.getPackageName(), rt ? R.layout.view_right : tall ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l);
+    boolean tall = tall(w, h, pano); RemoteViews v = new RemoteViews(c.getPackageName(), rt ? R.layout.view_right : pano ? dark ? R.layout.view_left_d : R.layout.view_left_l : tall ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l);
     if (rt) return v; over(c, v, id, w, dark); float[] f_ = fit(w, h, pano); size(v, f_[0], R.id.t1, R.id.t2); size(v, f_[1], R.id.day); size(v, f_[2], R.id.a1, R.id.a2); size(v, f_[3], R.id.n1, R.id.n2);
     v.setTextViewText(R.id.n1, "Madison" + (out.isNull("temp") ? "" : ", " + out.optInt("temp") + "\u00b0F")); String city = Store.obj(c, "madSet").optString("city", "Lahore"), f = "'" + city + ",' EEEE"; v.setCharSequence(R.id.n2, "setFormat12Hour", f); v.setCharSequence(R.id.n2, "setFormat24Hour", f);
     PendingIntent open = open(c, false); v.setOnClickPendingIntent(R.id.head, open); v.setOnClickPendingIntent(R.id.clocks, open); return v;
@@ -123,7 +125,7 @@ final class Widgets {
   static void overlays(Context c) {
     try {
       AppWidgetManager m = AppWidgetManager.getInstance(c); boolean pano = false;
-      for (Class<?> k : new Class<?>[] {ViewWidget.class, LeftWidget.class}) { for (int id : ids(c, k)) { JSONObject o = Store.obj(c, "outview" + pano); if (!o.has("ink")) continue; boolean dark = "dark".equals(o.optString("ink")); int[] s = size(c, id, 344, 172); boolean tall = tall(s[0], s[1], pano); RemoteViews v = new RemoteViews(c.getPackageName(), tall ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l); over(c, v, id, s[0], dark); m.partiallyUpdateAppWidget(id, v); } pano = true; }
+      for (Class<?> k : new Class<?>[] {ViewWidget.class, LeftWidget.class}) { for (int id : ids(c, k)) { JSONObject o = Store.obj(c, "outview" + pano); if (!o.has("ink")) continue; boolean dark = "dark".equals(o.optString("ink")); int[] s = size(c, id, 344, 172); boolean tall = tall(s[0], s[1], pano); RemoteViews v = new RemoteViews(c.getPackageName(), pano ? dark ? R.layout.view_left_d : R.layout.view_left_l : tall ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l); over(c, v, id, s[0], dark); m.partiallyUpdateAppWidget(id, v); } pano = true; }
     } catch (Exception e) { Store.note(c, "prayer label", e); }
   }
   private static void bubble(final Context c, RemoteViews v, final int id, JSONArray say, final boolean rt) {

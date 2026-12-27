@@ -5,7 +5,11 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Rect;
+import android.graphics.BitmapShader;
+import android.graphics.Matrix;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.SystemClock;
 import android.util.Base64;
 import android.view.View;
@@ -94,6 +98,9 @@ final class Engine extends Web {
   @JavascriptInterface public void haptic(String k) {}
   @JavascriptInterface public void changed(String k) {}
 
-  /** The part of a picture that belongs to one page of the two-page view. */
-  static Bitmap cut(Bitmap b, int from, int w) { Bitmap q = Bitmap.createBitmap(w, b.getHeight(), Bitmap.Config.RGB_565); new Canvas(q).drawBitmap(b, new Rect(from, 0, from + w, b.getHeight()), new Rect(0, 0, w, b.getHeight()), null); return q; }
+  /** The part of a picture that belongs to one page of the two-page view: round at the outer corners, straight where the pages meet. */
+  static Bitmap cut(Bitmap b, int from, int w, boolean right, float r) {
+    int h = b.getHeight(); Bitmap q = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); BitmapShader s = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); Matrix m = new Matrix(); m.setTranslate(-from, 0); s.setLocalMatrix(m);
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setShader(s); float a = right ? 0 : r, z = right ? r : 0; Path e = new Path(); e.addRoundRect(new RectF(0, 0, w, h), new float[] {a, a, z, z, z, z, a, a}, Path.Direction.CW); new Canvas(q).drawPath(e, p); return q;
+  }
 }

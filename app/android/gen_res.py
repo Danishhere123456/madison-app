@@ -35,12 +35,14 @@ for k,(ink,sub,sh,glass,line,panel,on,oi) in INK.items():
         return s+f'<ImageView android:id="@+id/shut" android:layout_width="38dp" android:layout_height="match_parent" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/shut_{k}" android:contentDescription="Close"/></LinearLayout>'
     def say(m):return f'<TextView android:id="@+id/say" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:layout_margin="{m}dp" android:background="@drawable/panel_{k}" android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="9dp" android:paddingBottom="10dp" android:textSize="13dp" android:textColor="{ink}" android:fontFamily="{MED}" android:maxLines="4" android:ellipsize="end" android:visibility="gone"/>'
     pic=f'<ImageView android:id="@+id/base" {MP} android:scaleType="fitXY"/><FrameLayout android:id="@+id/box" {MP}/><FrameLayout android:id="@+id/zones" {MP}/>'
-    if k=='l':w('layout/view_right.xml',f'<FrameLayout {X} android:id="@+id/root" {MP}>{pic}{say(7)}</FrameLayout>')
+    # The two halves of the two-page view keep straight edges where they meet: a widget that looks after its own outline is not rounded off by the home screen.
+    own=lambda s:f'<FrameLayout {X} android:id="@android:id/background" android:clipToOutline="true" {MP}>{s.replace(" "+X,"")}</FrameLayout>'
+    if k=='l':w('layout/view_right.xml',own(f'<FrameLayout {X} android:id="@+id/root" {MP}>{pic}{say(7)}</FrameLayout>'))
     def day(z):return T('TextClock','day',z,sub,MED,F('EEEE d MMMM')+' android:layout_marginTop="1dp" '+MA)
     gap=lambda n:f'android:layout_marginStart="{n}dp"'
     foot=lambda p,s_,b:f'<FrameLayout {WC} android:layout_gravity="bottom|start" android:layout_marginStart="{s_}dp" android:layout_marginBottom="{b}dp">{p}</FrameLayout>'
     def head(z,c,a,n,g,m):return f'<LinearLayout {WC} android:orientation="vertical" {m}><LinearLayout android:id="@+id/head" {WC} android:orientation="vertical">{day(z)}</LinearLayout><LinearLayout android:id="@+id/clocks" {WC} android:orientation="horizontal" android:layout_marginTop="{-1 if c<40 else 6}dp">{block(1,c,a,n,MA)}{block(2,c,a,n,KA,gap(g))}</LinearLayout></LinearLayout>'
-    w(f'layout/view_wide_{k}.xml',f'<FrameLayout {X} android:id="@+id/root" {MP}>{pic}'+head(12.5,28,10.5,11,16,'android:layout_marginStart="14dp" android:layout_marginTop="7dp"')+foot(pill(28,12,0),10,9)+five(74,26,7)+say(7)+'</FrameLayout>')
+    wide=f'<FrameLayout {X} android:id="@+id/root" {MP}>{pic}'+head(12.5,28,10.5,11,16,'android:layout_marginStart="14dp" android:layout_marginTop="7dp"')+foot(pill(28,12,0),10,9)+five(74,26,7)+say(7)+'</FrameLayout>';w(f'layout/view_wide_{k}.xml',wide);w(f'layout/view_left_{k}.xml',own(wide))
     w(f'layout/view_tall_{k}.xml',f'<FrameLayout {X} android:id="@+id/root" {MP}>{pic}'+head(16,45,15,13.5,24,'android:layout_marginStart="18dp" android:layout_marginTop="15dp"')+foot(pill(34,14,0),12,12)+five(84,34,10)+say(10)+'</FrameLayout>')
 w('layout/frame.xml',f'<ImageView {X} android:id="@+id/pic" {MP} android:scaleType="fitXY"/>')
 w('layout/flip_loop.xml',f'<ViewFlipper {X} android:id="@+id/flip" {MP} android:autoStart="true" android:flipInterval="3200" android:inAnimation="@anim/in" android:outAnimation="@anim/out"/>')
