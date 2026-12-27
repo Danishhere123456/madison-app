@@ -1,1 +1,1 @@
-install first widgets wallset frame report
+install first widgets quiet wallset blindfull blindframe drift report

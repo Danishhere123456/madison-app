@@ -236,6 +236,26 @@ def frame():
     tap(w*.5,h*.27);time.sleep(4);say('frame',prefs('wallFrame'));time.sleep(25);shot('frame_live')
     def do():time.sleep(3);tap(w*.6,h*.27);time.sleep(4);slow(1,2200);time.sleep(4);slow(-1,900);time.sleep(3)
     reel('framefilm',30,do);swipe(1);shot('frame_page2');swipe(-1);say('frame now',prefs('wallFrame'),'still',prefs('wallStill'))
+def quiet():
+    """Behave like Samsung's home screen: never say which page is in front."""
+    sh(f'am force-stop {P}');time.sleep(1);f=f'/data/data/{P}/shared_prefs/m.xml';sh(f"sed -i 's#</map>#    <boolean name=\"testQuiet\" value=\"true\" />\\n</map>#' {f}");say('quiet:',prefs('testQuiet'),sh(f'grep -c testQuiet {f}').strip())
+def where_(t):say(t,'pages',prefs('wallPages'),'mode',prefs('wallMode'),'move',prefs('wallMove'))
+def blindfull():
+    home();where_('before');shot('blind_0');swipe(1);time.sleep(1.5);shot('blind_1');where_('after one swipe');swipe(-1);time.sleep(1.5);shot('blind_2');swipe(1);time.sleep(1.5);shot('blind_3')
+    for k in range(3):swipe(-1)
+    reel('blindfull',24,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(-1,1500),time.sleep(3),slow(1,400),time.sleep(3)))
+def blindframe():
+    w,h=WH
+    for k in range(4):
+        sett();tap(w*.222,h*.186);time.sleep(4)
+        if prefs('wallMode')=='frame':break
+    where_('frame');home();time.sleep(15)
+    for k in range(3):swipe(-1)
+    swipe(1);time.sleep(4);shot('bf_hint');tap(w*.5,h*.27);time.sleep(25);say('frame',prefs('wallFrame'));shot('bf_left');swipe(1);time.sleep(2);shot('bf_right');swipe(-1);time.sleep(2);shot('bf_back');swipe(-1);time.sleep(2);shot('bf_first')
+    reel('blindframe',24,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(1,1500),time.sleep(3),slow(-1,400),time.sleep(3)))
+def drift():
+    w,h=WH;sett();shot('move_settings');tap(w*.80,h*.32);time.sleep(4);where_('drift?');shot('move_settings_b');home();swipe(1)
+    for k in range(4):shot(f'drift_{k}');time.sleep(11)
 def report():
     a=sh('dumpsys dropbox --print data_app_anr');i=a.find('"main"');say('no pulse:',prefs('noPulse'));say('--- main thread at the ANR:',a[i:i+5200] if i>=0 else 'none')
     say('last error noted by the app:',prefs('lastError'));say(sh(f'dumpsys meminfo {P} | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | head'));l=open('shots/full.txt',errors='replace').read();open('shots/logcat.txt','w').write('\n'.join(x for x in l.split('\n') if re.search('freez|froze|ANR|Madison|danish|RemoteViews|AppWidget|appwidget|BroadcastQueue|FATAL',x))[-400000:]);say('\n'.join(x[6:230] for x in l.split('\n') if re.search('/Madison|^\\S+ \\S+ W/Madison|ANR in com.danish|FATAL|freezing.*(danish|webview)|unfroz|Keep',x))[-9000:]);say('crashes:',l.count('FATAL EXCEPTION'),'ANR:',l.count('ANR in '))

@@ -77,7 +77,7 @@ final class Widgets {
   /** Where the widget is now: remember it, and move the live picture there. True if anything changed. */
   static boolean here(Context c, int id, android.graphics.Rect r) {
     if (r == null || !Wall.framed(c)) return false; Class<?> k = kind(c, id); if (glass(c, k) == 0) return false; int page = Math.round(Wall.page()) - (k == RightWidget.class ? 1 : 0); JSONObject o = Store.obj(c, "wallFrame"); String who = home(c)[0].getSimpleName();
-    if (who.equals(o.optString("for")) && Math.abs(o.optInt("x") - r.left) < 6 && Math.abs(o.optInt("y") - r.top) < 6 && Math.abs(o.optInt("w") - r.width()) < 6 && Math.abs(o.optInt("h") - r.height()) < 6 && o.optInt("page") == page) return false;
+    if (who.equals(o.optString("for")) && Math.abs(o.optInt("x") - r.left) < 6 && Math.abs(o.optInt("y") - r.top) < 6 && Math.abs(o.optInt("w") - r.width()) < 6 && Math.abs(o.optInt("h") - r.height()) < 6 && (o.optInt("page") == page || Wall.blind(c)) && o.optBoolean("two") == two(c)) return false;
     try { Store.set(c, "wallFrame", new JSONObject().put("for", who).put("x", r.left).put("y", r.top).put("w", r.width()).put("h", r.height()).put("page", page).put("two", two(c)).toString()); } catch (Exception e) { return false; } Wall.again(); glass(c); return true;
   }
 
