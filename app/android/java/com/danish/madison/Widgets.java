@@ -28,7 +28,7 @@ final class Widgets {
   static final int NOW = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
   static final int[] P = {R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4}, RI = {R.id.r0, R.id.r1, R.id.r2, R.id.r3, R.id.r4}, KI = {R.id.k0, R.id.k1, R.id.k2, R.id.k3, R.id.k4}, WI = {R.id.w0, R.id.w1, R.id.w2, R.id.w3, R.id.w4};
   static final int[] EM = {R.drawable.em_fajr, R.drawable.em_dhuhr, R.drawable.em_asr, R.drawable.em_maghrib, R.drawable.em_isha};
-  static long lastPaint; static final java.util.Set<Integer> seen = new java.util.HashSet<Integer>();
+  static long lastPaint, lastFresh; static final java.util.Set<Integer> seen = new java.util.HashSet<Integer>();
 
   static int[] ids(Context c, Class<?> k) { try { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, k)); } catch (Exception e) { return new int[0]; } }
   static boolean any(Context c) { return ids(c, ViewWidget.class).length + ids(c, LeftWidget.class).length + ids(c, RightWidget.class).length + ids(c, TaskWidget.class).length > 0; }
@@ -61,10 +61,13 @@ final class Widgets {
     return l;
   }
   /** Paint them all again. fresh: ask the weather, the sky and the prayer times again first. */
-  static void paint(final Context c, final boolean fresh, final Runnable then) {
+  static void paint(Context c, boolean fresh, Runnable then) { paint(c, fresh, null, then); }
+  /** only: just the pictures these widgets show, or null for all of them. */
+  static void paint(final Context c, final boolean fresh, final int[] only, final Runnable then) {
     Web.MAIN.post(new Runnable() { public void run() {
-      List<Engine.Job> l = jobs(c); if (l.isEmpty()) { Engine.Job d = new Engine.Job(); d.kind = "data"; d.w = 100; d.h = 60; d.d = 1; d.frames = 0; l.add(d); if (!fresh) { if (then != null) then.run(); return; } }
-      lastPaint = System.currentTimeMillis(); l.get(0).fresh = fresh; final int[] left = {l.size()};
+      List<Engine.Job> l = jobs(c); if (only != null) for (int k = l.size() - 1; k >= 0; k--) { boolean mine = false; for (int a : l.get(k).widgets) for (int b : only) mine |= a == b; if (!mine) l.remove(k); }
+      if (l.isEmpty()) { Engine.Job d = new Engine.Job(); d.kind = "data"; d.w = 100; d.h = 60; d.d = 1; d.frames = 0; l.add(d); if (!fresh) { if (then != null) then.run(); return; } }
+      lastPaint = System.currentTimeMillis(); if (fresh) lastFresh = lastPaint; l.get(0).fresh = fresh; final int[] left = {l.size()};
       for (Engine.Job j : l) { if (then != null) j.then.add(new Runnable() { public void run() { if (--left[0] == 0) then.run(); } }); Engine.ask(c, j); }
     } });
   }

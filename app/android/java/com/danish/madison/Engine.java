@@ -10,6 +10,7 @@ import android.os.SystemClock;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -31,8 +32,10 @@ final class Engine extends Web {
   private Engine(Context c) {
     super(c, c.getApplicationContext());
     w.measure(View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY)); w.layout(0, 0, 64, 64);
+    try { WebView.class.getMethod("setRendererPriorityPolicy", int.class, boolean.class).invoke(w, 2, false); } catch (Exception e) { /* it is the usual setting anyway */ }
     w.onResume(); w.resumeTimers(); w.loadUrl(ROOT + "engine.html");
   }
+  static boolean busy() { return it != null && (it.cur != null || !it.line.isEmpty()); }
   /** Add a picture to the line. Call from the main thread. */
   static void ask(Context c, Job j) {
     idle = SystemClock.elapsedRealtime();
@@ -41,11 +44,11 @@ final class Engine extends Web {
       if (it == null) it = new Engine(c);
       // a full repaint already waiting for the same widgets does the same work
       if (!j.lively()) for (Job o : it.line) if (!o.lively() && o.kind.equals(j.kind) && o.pano == j.pano && java.util.Arrays.equals(o.widgets, j.widgets)) { o.fresh |= j.fresh; o.w = j.w; o.h = j.h; o.then.addAll(j.then); return; }
-      if (j.lively()) it.line.addFirst(j); else it.line.add(j); it.next();
+      if (j.lively()) it.line.addFirst(j); else it.line.add(j); Keep.hold(c); it.next();
     } catch (Throwable e) { Store.note(c, "starting the painter", e); for (Runnable r : j.then) r.run(); it = null; }
   }
   private void next() {
-    if (!up || cur != null) return; cur = line.poll(); if (cur == null) { rest(); return; }
+    if (!up || cur != null) return; cur = line.poll(); if (cur == null) { Keep.free(); rest(); return; }
     final Job j = cur;
     try {
       JSONObject o = new JSONObject().put("id", j.id).put("kind", j.kind).put("w", j.w).put("h", j.h).put("d", j.d).put("frames", j.frames).put("fresh", j.fresh).put("pano", j.pano).put("grow", j.grow).put("star", j.star).put("act", 12).put("left", j.left).put("clear", j.clear); j.from = SystemClock.elapsedRealtime();
@@ -62,7 +65,7 @@ final class Engine extends Web {
     if (j.over) return; j.over = true; android.util.Log.i("Madison", "painted " + j.kind + (j.pano ? " two pages" : "") + (j.fresh ? " fresh" : "") + (j.lively() ? " touched" : "") + " " + j.w + "x" + j.h + " in " + (SystemClock.elapsedRealtime() - j.from) + " ms" + (why == null ? "" : ", " + why));
     if (why != null) { Store.note(c, "painting: " + why, e); if (++fails > 2) { fails = 0; end(); it = null; Iterator<Job> i = line.iterator(); while (i.hasNext()) for (Runnable r : i.next().then) r.run(); line.clear(); } } else fails = 0;
     for (Runnable r : j.then) try { r.run(); } catch (Exception x) { /* it was only waiting */ }
-    if (cur == j) cur = null; idle = SystemClock.elapsedRealtime(); if (it == this) next();
+    if (cur == j) cur = null; idle = SystemClock.elapsedRealtime(); if (it == this) next(); else if (!busy()) Keep.free();
   }
   @Override void lost() { MAIN.post(new Runnable() { public void run() { Job j = cur; if (it == Engine.this) it = null; if (j != null && !j.over) finish(j, "memory was needed elsewhere", null); for (Job q : line) for (Runnable r : q.then) r.run(); line.clear(); end(); } }); }
 

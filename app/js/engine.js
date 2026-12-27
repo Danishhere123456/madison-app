@@ -1,5 +1,5 @@
 // The painter behind the widgets. Android asks for a picture of a given size; this draws the real scene for this minute and hands back a few frames.
-(()=>{const cv=document.createElement('canvas');document.body.append(cv);const PH={size:()=>SZ,hold:false,fresh:true,twice:6000};let SZ=[344,170,2],clk=performance.now(),key='',chain=Promise.resolve(),out=document.createElement('canvas');readAll();
+(()=>{const cv=document.createElement('canvas');const PH={size:()=>SZ,hold:false,fresh:true,twice:6000};let SZ=[344,170,2],clk=performance.now(),key='',chain=Promise.resolve(),out=document.createElement('canvas');readAll();
 view=makeMadison(cv,()=>({sky:[[113,176,223],[175,216,236],[236,242,230]],hill:[128,177,130],px:0,moon:false,r:32,x:200,y:80}),load,()=>{},()=>[],PH);
 const step=ms=>{clk+=ms;view.step(clk)},nap=ms=>new Promise(r=>setTimeout(r,ms));
 async function settle(){for(let i=0;i<40;i++){step(40);if(load.busy())await load.done();else if(view.ready)return true;else await nap(30)}return view.ready}
