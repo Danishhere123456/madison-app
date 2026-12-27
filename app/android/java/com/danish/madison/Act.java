@@ -7,7 +7,7 @@ import android.content.Intent;
 /** A touch on a widget, or on a notification's button. */
 public class Act extends BroadcastReceiver {
   @Override public void onReceive(final Context c, Intent i) {
-    final String a = String.valueOf(i.getAction()); int w = i.getIntExtra("w", 0); final Runnable end = ViewWidget.held(goAsync(), 9000);
+    final String a = String.valueOf(i.getAction()); int w = i.getIntExtra("w", 0); final Runnable end = ViewWidget.held(goAsync(), 25000);
     try {
       if ("zone".equals(a)) { Widgets.lively(c, "view", w, i.getFloatExtra("x", .5f), i.getFloatExtra("y", .5f), -1, false, end); return; }
       if ("five".equals(a)) { boolean o = Store.p(c).getBoolean("open" + w, false); Store.p(c).edit().putBoolean("open" + w, !o).apply(); Widgets.overlays(c); }

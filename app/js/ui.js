@@ -6,7 +6,7 @@ const inset=Droid.call('insets');if(inset){const v=JSON.parse(inset);root.style.
 readAll();const stage=$('#stage');
 if(quick)root.classList.add('quick');
 // ---- the picture ----
-const PH={size:()=>[stage.clientWidth,stage.clientHeight,Math.min(3,devicePixelRatio||1)],fresh:false};let mode='live',tod='auto';
+const PH={size:()=>[stage.clientWidth,stage.clientHeight,Math.min(3,devicePixelRatio||1)],fresh:false,low:true};let mode='live',tod='auto';
 if(!quick){const cv=$('#cv');view=makeMadison(cv,()=>({sky:[[113,176,223],[175,216,236],[236,242,230]],hill:[128,177,130],px:0,moon:false,r:32,x:200,y:80}),load,()=>{stage.classList.add('on');ink();land()},()=>[],PH);cv.after(view.lake,view.cvF,view.cv2);if(wx)view.set({wx:skyFrom(wx)});view.flowers(doneToday());PH.fresh=true;view.pan(0)}
 const room=()=>{const b=$('#head').getBoundingClientRect(),n=innerWidth>innerHeight?b.left+Math.max($('#clocks').offsetWidth,200)+20:0;PH.clear=$('#pray').getBoundingClientRect().top+44;PH.left=n||undefined};
 const ink=()=>{const k=view?view.ink():'light';if(k&&root.dataset.ink!==k)root.dataset.ink=k},land=()=>{const p=view?.parts();if(p)root.style.setProperty('--land',Math.round(innerHeight-p.land)+'px')};

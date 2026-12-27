@@ -21,7 +21,7 @@ final class Engine extends Web {
   /** One picture to paint: which widget it is for, how big, and what was touched. */
   static final class Job {
     static int count; final String id = "j" + (++count);
-    String kind; int[] widgets = {}; int w, h; float d; int frames = 6; boolean fresh, grow, pano; float x = -1, y = -1; int star = -1; int gap;
+    String kind; int[] widgets = {}; int w, h; float d; int frames = 6; boolean fresh, grow, pano; float x = -1, y = -1, left, clear; int star = -1; long from; int gap;
     final List<Bitmap> loop = new ArrayList<Bitmap>(), act = new ArrayList<Bitmap>(); String out; long actAt; boolean over; final List<Runnable> then = new ArrayList<Runnable>();
     boolean lively() { return x >= 0 || grow || star >= 0; }
   }
@@ -48,16 +48,18 @@ final class Engine extends Web {
     if (!up || cur != null) return; cur = line.poll(); if (cur == null) { rest(); return; }
     final Job j = cur;
     try {
-      JSONObject o = new JSONObject().put("id", j.id).put("kind", j.kind).put("w", j.w).put("h", j.h).put("d", j.d).put("frames", j.frames).put("fresh", j.fresh).put("pano", j.pano).put("grow", j.grow).put("star", j.star).put("act", 12);
+      JSONObject o = new JSONObject().put("id", j.id).put("kind", j.kind).put("w", j.w).put("h", j.h).put("d", j.d).put("frames", j.frames).put("fresh", j.fresh).put("pano", j.pano).put("grow", j.grow).put("star", j.star).put("act", 12).put("left", j.left).put("clear", j.clear); j.from = SystemClock.elapsedRealtime();
       if (j.x >= 0) o.put("x", j.x).put("y", j.y);
       run("__job(" + JSONObject.quote(o.toString()) + ")");
     } catch (Exception e) { finish(j, "asking", e); return; }
-    MAIN.postDelayed(new Runnable() { public void run() { if (cur == j) finish(j, "too slow", null); } }, j.fresh ? 30000 : 18000);
+    MAIN.postDelayed(new Runnable() { public void run() { if (cur == j) late(j); } }, j.fresh ? 50000 : 40000);
   }
+  /** Out of time: show what there is. */
+  private void late(Job j) { try { if (!j.loop.isEmpty() && j.out != null) { Widgets.show(c, j, false); finish(j, null, null); return; } } catch (Throwable e) { /* said below */ } finish(j, "too slow", null); }
   /** Nobody has asked for a while: hand the memory back. */
   private void rest() { MAIN.postDelayed(new Runnable() { public void run() { if (it == Engine.this && cur == null && line.isEmpty() && SystemClock.elapsedRealtime() - idle > 230000) { end(); it = null; } } }, 240000); }
   private void finish(Job j, String why, Throwable e) {
-    if (j.over) return; j.over = true;
+    if (j.over) return; j.over = true; android.util.Log.i("Madison", "painted " + j.kind + (j.pano ? " two pages" : "") + (j.fresh ? " fresh" : "") + (j.lively() ? " touched" : "") + " " + j.w + "x" + j.h + " in " + (SystemClock.elapsedRealtime() - j.from) + " ms" + (why == null ? "" : ", " + why));
     if (why != null) { Store.note(c, "painting: " + why, e); if (++fails > 2) { fails = 0; end(); it = null; Iterator<Job> i = line.iterator(); while (i.hasNext()) for (Runnable r : i.next().then) r.run(); line.clear(); } } else fails = 0;
     for (Runnable r : j.then) try { r.run(); } catch (Exception x) { /* it was only waiting */ }
     if (cur == j) cur = null; idle = SystemClock.elapsedRealtime(); if (it == this) next();
@@ -76,6 +78,8 @@ final class Engine extends Web {
     } catch (Throwable e) { Store.note(c, "unpacking a picture", e); }
   }
   @JavascriptInterface public void ready(final String id, String set) { MAIN.post(new Runnable() { public void run() { Job j = cur; if (j != null && j.id.equals(id) && !j.over && !j.act.isEmpty()) { j.actAt = SystemClock.elapsedRealtime(); try { Widgets.show(c, j, true); } catch (Throwable e) { Store.note(c, "showing a touch", e); } } } }); }
+  /** The first picture of a new widget goes up at once; the ones that make it move follow. */
+  @JavascriptInterface public void first(final String id, final String json) { MAIN.post(new Runnable() { public void run() { Job j = cur; if (j == null || !j.id.equals(id) || j.over) return; j.out = json; boolean all = true; for (int w : j.widgets) all &= Widgets.seen.contains(w); if (!all) try { Widgets.show(c, j, false); } catch (Throwable e) { Store.note(c, "showing the first", e); } } }); }
   @JavascriptInterface public void done(final String id, final String json) {
     MAIN.post(new Runnable() { public void run() {
       final Job j = cur; if (j == null || !j.id.equals(id) || j.over) return; j.out = json;

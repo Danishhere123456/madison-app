@@ -61,7 +61,7 @@ def prayers():
 def tasks():
     main();hit('^Tasks$');time.sleep(2);e=[n for n in ui() if 'EditText' in n['class']];say('box',[n['bounds'] for n in e])
     if e:m=mid(e[0]);tap(m[0],m[1])
-    time.sleep(3);shot('tasks_keyboard');sh('input text "buy%smilk%sand%seggs%stomorrow,%scall%smom%sat%s5pm%salso%sfinish%sthe%schem%slab%sreport%sby%smonday%sand%sum%slaundry"');time.sleep(2);shot('tasks_typed');hit('^Add$');time.sleep(2);shot('tasks_added');say('tasks saved:',(prefs('tasks') or '')[:700])
+    time.sleep(3);shot('tasks_keyboard');sh('input text "buy%smilk%sand%seggs%stomorrow,%scall%smom%sat%s5pm%salso%sfinish%sthe%schem%slab%sreport%sby%smonday%sand%sum%slaundry"');time.sleep(2);shot('tasks_typed');[tap(*mid(n)[:2]) for n in ui() if n['text']=='Add' and 'Button' in n['class']][:1];time.sleep(2);shot('tasks_added');say('tasks saved:',(prefs('tasks') or '')[:700])
 def widgets():
     for k,t in(('view','^Add the view'),('left','^Add the two-page view, left'),('right','^Add the two-page view, right'),('tasks','^Add the tasks')):
         if not find(t):main();hit('^Settings$');time.sleep(2)
@@ -70,7 +70,7 @@ def widgets():
         if b:m=mid(b);tap(m[0],m[1])
         else:say('no dialog',[(x['text'],x['content-desc']) for x in ui() if x['text'] or x['content-desc']][:20])
         time.sleep(5)
-    sh('input keyevent 3');time.sleep(3);shot('home_first');time.sleep(25);shot('home_30s');say(sh('dumpsys appwidget | grep -B1 -A8 "hostId=" | grep -A8 -i danish | head -40'));say('last error noted by the app:',prefs('lastError'))
+    sh('input keyevent 3');time.sleep(3);shot('home_first');time.sleep(12);shot('home_15s');time.sleep(15);shot('home_30s');say(sh('dumpsys appwidget | grep -B1 -A8 "hostId=" | grep -A8 -i danish | head -40'));say('last error noted by the app:',prefs('lastError'))
 def swipe(d):
     w,h=WH;sh(f'input swipe {int(w*(.85 if d>0 else .15))} {int(h*.62)} {int(w*(.15 if d>0 else .85))} {int(h*.62)} 250');time.sleep(2)
 def pages():
@@ -93,9 +93,9 @@ def wtouch():
         if z:q=mid(z[0]);tap(q[0],q[1]);time.sleep(2);shot('widget_five_shut')
     r=[mid(n)[2] for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',r)
     if r:
-        a,b,c,d=r[0];t0=time.time();tap(a+(c-a)*.74,b+(d-b)*.44)
+        a,b,c,d=r[0];t0=time.time();tap(a+(c-a)*.745,b+(d-b)*.47)
         for i in range(6):shot(f'widget_shake_{i}');say('shake',i,round(time.time()-t0,2))
-        time.sleep(1);tap(a+(c-a)*.74,b+(d-b)*.44);time.sleep(5);shot('widget_info');time.sleep(2);tap(a+(c-a)*.5,b+(d-b)*.66)
+        time.sleep(1);tap(a+(c-a)*.745,b+(d-b)*.47);time.sleep(5);shot('widget_info');time.sleep(2);tap(a+(c-a)*.56,b+(d-b)*.70)
         for i in range(5):shot(f'widget_lake_{i}')
 def wtasks():
     l=where('list');say('list',[n['bounds'] for n in l])
@@ -115,6 +115,6 @@ def alert():
     if q:
         t=int(q[0])/1000-6;say('set clock to',time.ctime(t),sh(f'date @{int(t)}'));sh('am broadcast -a android.intent.action.TIME_SET');time.sleep(14);sh('cmd statusbar expand-notifications');time.sleep(2);shot('prayer_alert');say(sh('dumpsys notification --noredact | grep -A25 "pkg='+P+'" | grep -E "title|text|channel" | head'));sh('cmd statusbar collapse');time.sleep(12);shot('home_after_alert')
 def report():
-    say('last error noted by the app:',prefs('lastError'));say(sh(f'dumpsys meminfo {P} | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | head'));l=sh('logcat -d -v time',t=60);open('shots/logcat.txt','w').write('\n'.join(x for x in l.split('\n') if re.search('AndroidRuntime|ANR|madison|Madison|chromium|RemoteViews|AppWidget|appwidget|BroadcastQueue|FATAL',x))[-400000:]);say('crashes:',l.count('FATAL EXCEPTION'),'ANR:',l.count('ANR in '))
+    say('last error noted by the app:',prefs('lastError'));say(sh(f'dumpsys meminfo {P} | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | head'));l=sh('logcat -d -v time',t=60);open('shots/logcat.txt','w').write('\n'.join(x for x in l.split('\n') if re.search('Madison |AndroidRuntime|ANR|madison|Madison|chromium|RemoteViews|AppWidget|appwidget|BroadcastQueue|FATAL',x))[-400000:]);say('\n'.join(x[6:200] for x in l.split('\n') if '/Madison' in x)[-6000:]);say('crashes:',l.count('FATAL EXCEPTION'),'ANR:',l.count('ANR in '))
 PARTS=open('test/parts.txt').read().split()
 for f in PARTS:step(globals()[f])

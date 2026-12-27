@@ -3,14 +3,15 @@
 view=makeMadison(cv,()=>({sky:[[113,176,223],[175,216,236],[236,242,230]],hill:[128,177,130],px:0,moon:false,r:32,x:200,y:80}),load,()=>{},()=>[],PH);
 const step=ms=>{clk+=ms;view.step(clk)},nap=ms=>new Promise(r=>setTimeout(r,ms));
 async function settle(){for(let i=0;i<40;i++){step(40);if(load.busy())await load.done();else if(view.ready)return true;else await nap(30)}return view.ready}
-const mini=document.createElement('canvas');async function job(j){readAll();if(j.kind==='data'){await Promise.race([pull(),nap(15000)]);plan();Droid.call('done',j.id,'{}');return}if(j.fresh)await Promise.race([pull(),nap(9000)]);plan();PH.pano=!!j.pano;const k=[j.w,j.h,j.d,PH.pano].join();SZ=[j.w,j.h,j.d];if(wx)view.set({wx:skyFrom(wx)});if(j.when)view.set({when:j.when});view.pan(0);const lit=j.star>=0;if(!lit)showPrayers();const n=doneToday(),grow=j.kind==='tasks'&&j.grow;PH.fresh=false;if(k!==key||j.fresh||!grow)view.flowers(grow?Math.max(0,n-1):n);
-  if(!await settle())throw Error('not ready');if(k!==key){key=k;for(let i=0;i<30;i++)step(100);await settle()}else step(400);
+const mini=document.createElement('canvas');async function job(j){readAll();if(j.kind==='data'){await Promise.race([pull(),nap(15000)]);plan();Droid.call('done',j.id,'{}');return}if(j.fresh)await Promise.race([pull(),nap(9000)]);plan();PH.pano=!!j.pano;PH.left=j.left||undefined;PH.clear=j.clear||undefined;const k=[j.w,j.h,j.d,PH.pano].join();SZ=[j.w,j.h,j.d];if(wx)view.set({wx:skyFrom(wx)});if(j.when)view.set({when:j.when});view.pan(0);const lit=j.star>=0;if(!lit)showPrayers();const n=doneToday(),grow=j.kind==='tasks'&&j.grow;PH.fresh=false;if(k!==key||j.fresh||!grow)view.flowers(grow?Math.max(0,n-1):n);
+  if(!await settle())throw Error('not ready');if(k!==key){key=k;for(let i=0;i<14;i++)step(220);await settle()}else step(400);
   const W=Math.round(j.w*j.d*(j.scale||1)),H=Math.round(j.h*j.d*(j.scale||1));if(out.width!==W||out.height!==H){out.width=W;out.height=H}const x=out.getContext('2d'),z=view.scale();let say=null;
   if(j.x!=null){const u=j.x*j.w*z,v=j.y*j.h*z;clk+=1;const now=performance.now;const got=view.take(u,v);if(!got&&view.onLake(v))for(const p of[[u,v],[u+26,v+5],[u-20,v+9]])view.tap(...p);else{const s=view.release();if(s&&s.id){const f=s.id==='sun'||s.id==='moon'?skyTip(s.id):WHO[s.id];if(f)say=f}}}
   if(grow){PH.fresh=true;view.flowers(n);PH.fresh=false}if(lit)showPrayers();
   const lively=j.x!=null&&!say||grow||lit,w2=Math.round(W*.7),h2=Math.round(H*.7);PH.hold=!lively;const T_=lively?j.act||12:0;
+  const note=()=>JSON.stringify({parts:view.parts(),ink:view.ink(),say,temp:wx?Math.round(wx.t):null,at:wx?wx.at:0});
   if(T_){mini.width=w2;mini.height=h2;const y=mini.getContext('2d');for(let i=0;i<T_;i++){step(34);step(34);view.frame(y,w2,h2);Droid.call('frame',j.id,'act',i,mini.toDataURL('image/jpeg',.86).slice(23))}}
-  if(T_){Droid.call('ready',j.id,'act');PH.hold=false;for(let i=0;i<14;i++)step(70);PH.hold=true}
-  for(let i=0;i<j.frames;i++){for(let k2=0;k2<6;k2++)step(110);view.frame(x,W,H);Droid.call('frame',j.id,'loop',i,out.toDataURL('image/jpeg',.93).slice(23))}PH.hold=false;
-  const at=inZone(new Date(),'America/Chicago');Droid.call('done',j.id,JSON.stringify({parts:view.parts(),ink:view.ink(),say,temp:wx?Math.round(wx.t):null,at:wx?wx.at:0}))}
+  if(T_){Droid.call('ready',j.id,'act');PH.hold=false;for(let i=0;i<5;i++)step(200);PH.hold=true}
+  for(let i=0;i<j.frames;i++){for(let k2=0;k2<3;k2++)step(220);view.frame(x,W,H);Droid.call('frame',j.id,'loop',i,out.toDataURL('image/jpeg',.93).slice(23));if(!i&&j.frames>1&&!lively)Droid.call('first',j.id,note())}PH.hold=false;
+  Droid.call('done',j.id,note())}
 window.__job=s=>{const j=JSON.parse(s);chain=chain.then(()=>job(j)).catch(e=>{PH.hold=false;Droid.call('failed',j.id,String(e&&e.message||e))})};Droid.call('engineUp')})();
