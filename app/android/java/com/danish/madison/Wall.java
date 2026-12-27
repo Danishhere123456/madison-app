@@ -191,7 +191,7 @@ public class Wall extends WallpaperService {
       /** A still of what runs here now. The widget keeps it for the moments when the pages slide. */
       @JavascriptInterface public void still(String b64) { try { byte[] b = android.util.Base64.decode(b64, android.util.Base64.DEFAULT); final Bitmap q = android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length); if (q != null && frame != null) { final Bitmap z = com.danish.madison.Engine.round(q, Widgets.round(c) * q.getWidth() / Math.max(1, frame.width())); MAIN.post(new Runnable() { public void run() { Widgets.keep(c, z); } }); } } catch (Throwable e) { Store.note(c, "the still", e); } }
       /** A phone that cannot keep up: leave the finger to the home screen alone, so that nothing ever has to wait for the picture. A tap still counts. */
-      @JavascriptInterface public void slow(final boolean on) { MAIN.post(new Runnable() { public void run() { setTouchEventsEnabled(!on || blind(c)); } }); }
+      @JavascriptInterface public void slow(final boolean on) { MAIN.post(new Runnable() { public void run() { setTouchEventsEnabled(!on || !"told".equals(Store.get(c, "wallPages"))); } }); }
       @JavascriptInterface public void up() { android.util.Log.i("Madison", "the live wallpaper runs"); MAIN.post(new Runnable() { public void run() { settle(); } }); }
       @JavascriptInterface public void look(final String ink, final String tones, final String temps) { MAIN.post(new Runnable() { public void run() {
         String t = ink + tones + temps; if (t.equals(Store.get(c, "wallLook"))) return; Store.p(c).edit().putString("wallLook", t).putString("wallTones", tones).putString("wallInk", ink).putString("wallTemps", temps).apply(); colours(); if (!isPreview() && live(c)) Widgets.glass(c);
