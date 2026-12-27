@@ -61,7 +61,7 @@ def prayers():
 def at(x,y):tap(WH[0]*x/430,WH[1]*y/955)
 def tasks():
     at(339,85);time.sleep(3);at(150,149);time.sleep(4);shot('tasks_keyboard')
-    sh('input text "buy%smilk%sand%seggs%stomorrow,%scall%smom%sat%s5pm%salso%sfinish%sthe%schem%slab%sreport%sby%smonday%sand%sum%slaundry"');time.sleep(3);sh('input keyevent 66');time.sleep(3);shot('tasks_added');say('tasks saved:',(prefs('tasks') or '')[:700])
+    [(sh(f'input text "{x}"'),time.sleep(2)) for x in('buy%smilk%sand%seggs%s','tomorrow,%scall%smom%s','at%s5pm%salso%sfinish%s','the%schem%slab%sreport%s','by%smonday%sand%sum%s','laundry')];time.sleep(5);shot('tasks_typed');sh('input keyevent 66');time.sleep(3);shot('tasks_added');say('tasks saved:',(prefs('tasks') or '')[:700])
     sh('input keyevent 4');time.sleep(2);sh('input keyevent 4');time.sleep(3);shot('tasks_closed')
 def widgets():
     for k,y in(('left',240),('right',292),('tasks',345),('view',175)):
@@ -89,12 +89,14 @@ def wtouch():
         q=mid(k[0]);tap(q[0],q[1]);time.sleep(1.5);shot('widget_prayer_ticked');time.sleep(8);shot('widget_prayer_8s')
         z=[n for n in ui() if n['resource-id'].endswith(':id/shut')]
         if z:q=mid(z[0]);tap(q[0],q[1]);time.sleep(2);shot('widget_five_shut')
-    r=[mid(n)[2] for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',r)
-    if r:
-        a,b,c,d=r[0];t0=time.time();tap(a+(c-a)*.745,b+(d-b)*.47)
-        for i in range(6):shot(f'widget_shake_{i}');say('shake',i,round(time.time()-t0,2))
-        time.sleep(1);tap(a+(c-a)*.745,b+(d-b)*.47);time.sleep(5);shot('widget_info');time.sleep(2);tap(a+(c-a)*.56,b+(d-b)*.70)
-        for i in range(5):shot(f'widget_lake_{i}')
+    film()
+def film():
+    """Two taps on the Capitol on the right-hand page, one on the lake, one on the pavilion, all on film."""
+    sh('screencap -p /data/local/tmp/a.png');r=[mid(n)[2] for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',r)
+    if len(r)<2:return
+    a,b,c,d=r[1];w,h=c-a,d-b;v=subprocess.Popen(['adb','shell','screenrecord --size 720x1600 --bit-rate 6000000 --time-limit 60 /data/local/tmp/v.mp4']);time.sleep(3);t0=time.time()
+    for x,y,p in((.20,.45,1.2),(.20,.45,14),(.62,.74,12),(.39,.74,12)):say('tap',x,y,round(time.time()-t0,1));tap(a+w*x,b+h*y);time.sleep(p)
+    v.wait(timeout=60);time.sleep(2);adb('pull','/data/local/tmp/v.mp4','shots/touch.mp4',t=60)
 def wtasks():
     l=where('list');say('list',[n['bounds'] for n in l])
     if not l:return

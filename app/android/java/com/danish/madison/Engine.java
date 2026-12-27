@@ -22,7 +22,7 @@ final class Engine extends Web {
   /** One picture to paint: which widget it is for, how big, and what was touched. */
   static final class Job {
     static int count; final String id = "j" + (++count);
-    String kind; int[] widgets = {}; int w, h; float d; int frames = 6; boolean fresh, grow, pano; float x = -1, y = -1, left, clear; int star = -1; long from; int gap;
+    String kind; int[] widgets = {}; int w, h; float d; int frames = 6; boolean fresh, grow, pano; float x = -1, y = -1, left, clear; int star = -1; long from, at = SystemClock.elapsedRealtime(); int gap;
     final List<Bitmap> loop = new ArrayList<Bitmap>(), act = new ArrayList<Bitmap>(); String out; long actAt; boolean over; final List<Runnable> then = new ArrayList<Runnable>();
     boolean lively() { return x >= 0 || grow || star >= 0; }
   }
@@ -44,7 +44,7 @@ final class Engine extends Web {
       if (it == null) it = new Engine(c);
       // a full repaint already waiting for the same widgets does the same work
       if (!j.lively()) for (Job o : it.line) if (!o.lively() && o.kind.equals(j.kind) && o.pano == j.pano && java.util.Arrays.equals(o.widgets, j.widgets)) { o.fresh |= j.fresh; o.w = j.w; o.h = j.h; o.then.addAll(j.then); return; }
-      if (j.lively()) it.line.addFirst(j); else it.line.add(j); Keep.hold(c); it.next();
+      if (j.lively()) { int k = 0; List<Job> rest = new ArrayList<Job>(it.line); while (k < rest.size() && rest.get(k).lively()) k++; rest.add(k, j); it.line.clear(); it.line.addAll(rest); if (it.cur != null) it.run("window.__hurry=1"); } else it.line.add(j); Keep.hold(c); it.next();
     } catch (Throwable e) { Store.note(c, "starting the painter", e); for (Runnable r : j.then) r.run(); it = null; }
   }
   private void next() {
@@ -52,7 +52,7 @@ final class Engine extends Web {
     final Job j = cur;
     try {
       JSONObject o = new JSONObject().put("id", j.id).put("kind", j.kind).put("w", j.w).put("h", j.h).put("d", j.d).put("frames", j.frames).put("fresh", j.fresh).put("pano", j.pano).put("grow", j.grow).put("star", j.star).put("act", 12).put("left", j.left).put("clear", j.clear); j.from = SystemClock.elapsedRealtime();
-      if (j.x >= 0) o.put("x", j.x).put("y", j.y);
+      if (j.x >= 0) o.put("x", j.x).put("y", j.y).put("at", j.at);
       run("__job(" + JSONObject.quote(o.toString()) + ")");
     } catch (Exception e) { finish(j, "asking", e); return; }
     MAIN.postDelayed(new Runnable() { public void run() { if (cur == j) late(j); } }, j.fresh ? 50000 : 40000);

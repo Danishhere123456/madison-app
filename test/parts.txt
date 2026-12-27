@@ -1,1 +1,1 @@
-install first tasks widgets pages wtouch wtasks report refresh report
+install first tasks widgets wtouch wtasks report
