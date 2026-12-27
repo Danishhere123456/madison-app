@@ -162,7 +162,10 @@ public class Wall extends WallpaperService {
         if (pace != null) pace.addMovement(e); if (gest == 0 && Math.hypot(x - dx, y - dy) > slop) { gest = Math.abs(x - dx) > Math.abs(y - dy) ? 1 : 2; if (gest == 1) { dx += Math.signum(x - dx) * Math.min(slop, Math.abs(x - dx)); if (own && n > high) leave(); } }
         if (gest == 1) { wide = n; if (own && n > high) { pos = from - (x - dx) / W; place(); } }
       } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-        boolean up = a == MotionEvent.ACTION_UP; send(up && gest == 0 ? "u" : "c", x, y); float v = 0; if (pace != null) { pace.addMovement(e); pace.computeCurrentVelocity(1000); v = pace.getXVelocity() / getResources().getDisplayMetrics().density; pace.recycle(); pace = null; } float go = x - dx;
+        boolean up = a == MotionEvent.ACTION_UP;
+        // a busy phone leaves out the steps in between, and a quick flick is then only a beginning and an end
+        if (gest == 0 && up && Math.hypot(x - dx, y - dy) > slop) { gest = Math.abs(x - dx) > Math.abs(y - dy) ? 1 : 2; if (gest == 1) { dx += Math.signum(x - dx) * slop; dy = y; if (own && n > high) leave(); } }
+        send(up && gest == 0 ? "u" : "c", x, y); float v = 0; if (pace != null) { pace.addMovement(e); pace.computeCurrentVelocity(1000); v = pace.getXVelocity() / getResources().getDisplayMetrics().density; pace.recycle(); pace = null; } float go = x - dx; if (Math.abs(v) < 60 && gest == 1) v = go / getResources().getDisplayMetrics().density / Math.max(16, e.getEventTime() - e.getDownTime()) * 1000;
         if (gest == 2) { if (y - dy < -H * .1f) high = n + 7000; else if (y - dy > H * .06f) high = 0; } // swiped up: the list of apps, whose own pages are not ours
         if (gest == 1 && n <= high) high = n + 4000;
         else if (gest == 1) {
