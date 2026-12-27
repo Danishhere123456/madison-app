@@ -40,7 +40,7 @@ public abstract class Page extends Activity {
     box.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets i) {
       float d = getResources().getDisplayMetrics().density; int t = Math.round(i.getSystemWindowInsetTop() / d), low = Math.round(i.getSystemWindowInsetBottom() / d); boolean keys = low > 110;
       FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) web.w.getLayoutParams(); int m = keys ? i.getSystemWindowInsetBottom() : 0; if (p.bottomMargin != m) { p.bottomMargin = m; web.w.setLayoutParams(p); }
-      if (t != top || !keys && low != bottom) { top = t; if (!keys) bottom = low; web.run("document.documentElement.style.setProperty('--top','" + Math.max(8, top) + "px');document.documentElement.style.setProperty('--bot','" + bottom + "px')"); } return i;
+      if (t != top || !keys && low != bottom) { top = t; if (!keys) bottom = low; web.run("(function(r){if(r){r.style.setProperty('--top','" + Math.max(8, top) + "px');r.style.setProperty('--bot','" + bottom + "px')}})(document.documentElement)"); } return i;
     } });
   }
   void make() { box.removeAllViews(); web = new Hands(); web.w.setBackgroundColor(this instanceof Quick ? Color.TRANSPARENT : 0xFF1B2350); box.addView(web.w, new FrameLayout.LayoutParams(-1, -1)); web.w.loadUrl(Web.ROOT + "index.html" + where()); }
