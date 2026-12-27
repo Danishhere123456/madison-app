@@ -1,1 +1,1 @@
-install first cal put wallset lifetest quiet lifetest rest report
+install first quiet cal put wallset lifetest places rest report

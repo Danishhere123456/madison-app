@@ -340,8 +340,8 @@ def findw(rid):
     return None,None
 def lifetest():
     """Bring the widget to life: touch it once, slide away and back, slowly and quickly, on film."""
-    press('In the widget');say('mode',prefs('wallMode'));home();swipe(1);time.sleep(3);w,h=WH;shot('live_hint');tap(w*.7,h*.33);time.sleep(6);say('frame',prefs('wallFrame'));time.sleep(22);shot('live');tap(w*.5,h*.30);time.sleep(1.2);shot('tap_info');time.sleep(6)
-    where_('before sliding');reel('live',40,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(-1,1500),time.sleep(4),slow(1,350),time.sleep(3),slow(-1,350),time.sleep(4),slow(-1,350),time.sleep(3),slow(1,350),time.sleep(4)));shot('live_after');where_('after sliding')
+    press('In the widget');say('mode',prefs('wallMode'));home();swipe(1);time.sleep(3);w,h=WH;shot('live_hint');tap(w*.7,h*.33);time.sleep(6);say('frame',prefs('wallFrame'));time.sleep(22);shot('live');tap(w*.54,h*.36);time.sleep(1.2);shot('tap_info');time.sleep(6)
+    where_('before sliding');reel('live'+str(N[0]),40,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(-1,1500),time.sleep(4),slow(1,350),time.sleep(3),slow(-1,350),time.sleep(4),slow(-1,350),time.sleep(3),slow(1,350),time.sleep(4)));shot('live_after');where_('after sliding')
     swipe(1);time.sleep(1);shot('next_page');sh('am start -a android.settings.SETTINGS');time.sleep(6);sh('input keyevent 3');time.sleep(3);shot('home_after_app');swipe(1);time.sleep(3);shot('back_on_page')
 def places():
     """Choose a place in the app and see it in the widget."""
