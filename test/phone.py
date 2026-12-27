@@ -16,6 +16,7 @@ def ui():
         if i>=0 and j>0:
             try:return [n.attrib for n in X.fromstring(s[i:j+12]).iter('node')]
             except Exception as e:say('parse',e)
+        if not alive():return []
         time.sleep(1.5)
     return []
 def mid(n):a=list(map(int,re.findall(r'-?\d+',n['bounds'])));return (a[0]+a[2])//2,(a[1]+a[3])//2,a
@@ -29,7 +30,8 @@ def hit(t):
     m=mid(n);tap(m[0],m[1]);return m
 def alive():return 'device' in adb('get-state',t=10).decode() and 'ok' in sh('echo ok',t=20)
 def step(f):
-    if not alive():say('the phone is not answering before',f.__name__);return
+    if not alive():
+        say('the phone is not answering before',f.__name__);l=open('shots/full.txt',errors='replace').read().split('\n');open('shots/lastwords.txt','w').write('\n'.join(l[-1500:]));os._exit(0)
     say('---',f.__name__,time.strftime('%T'))
     try:f()
     except Exception:say(traceback.format_exc())
@@ -227,4 +229,4 @@ def report():
     say('last error noted by the app:',prefs('lastError'));say(sh(f'dumpsys meminfo {P} | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | head'));l=open('shots/full.txt',errors='replace').read();open('shots/logcat.txt','w').write('\n'.join(x for x in l.split('\n') if re.search('freez|froze|ANR|Madison|danish|RemoteViews|AppWidget|appwidget|BroadcastQueue|FATAL',x))[-400000:]);say('\n'.join(x[6:230] for x in l.split('\n') if re.search('/Madison|^\\S+ \\S+ W/Madison|ANR in com.danish|FATAL|freezing.*(danish|webview)|unfroz|Keep',x))[-9000:]);say('crashes:',l.count('FATAL EXCEPTION'),'ANR:',l.count('ANR in '))
 PARTS=open('test/parts.txt').read().split()
 for f in PARTS:step(globals()[f])
-os.remove('shots/full.txt')
+os.path.exists("shots/full.txt") and os.remove("shots/full.txt")
