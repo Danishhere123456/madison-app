@@ -1,0 +1,92 @@
+package com.danish.madison;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.os.SystemClock;
+import android.util.Base64;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import org.json.JSONObject;
+
+/** Paints the widgets. It keeps the app's own page, unseen, and asks it for pictures; the page draws the same scene as the full app. All on the main thread but the picture unpacking. */
+final class Engine extends Web {
+  /** One picture to paint: which widget it is for, how big, and what was touched. */
+  static final class Job {
+    static int count; final String id = "j" + (++count);
+    String kind; int[] widgets = {}; int w, h; float d; int frames = 6; boolean fresh, grow, pano; float x = -1, y = -1; int star = -1; int gap;
+    final List<Bitmap> loop = new ArrayList<Bitmap>(), act = new ArrayList<Bitmap>(); String out; long actAt; boolean over; final List<Runnable> then = new ArrayList<Runnable>();
+    boolean lively() { return x >= 0 || grow || star >= 0; }
+  }
+  private static Engine it; private static long idle;
+  private final ArrayDeque<Job> line = new ArrayDeque<Job>(); private volatile Job cur; private boolean up; private int fails;
+
+  private Engine(Context c) {
+    super(c, c.getApplicationContext());
+    w.measure(View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY)); w.layout(0, 0, 64, 64);
+    w.onResume(); w.resumeTimers(); w.loadUrl(ROOT + "engine.html");
+  }
+  /** Add a picture to the line. Call from the main thread. */
+  static void ask(Context c, Job j) {
+    idle = SystemClock.elapsedRealtime();
+    try {
+      if (it != null && (it.w == null || it.gone)) it = null;
+      if (it == null) it = new Engine(c);
+      // a full repaint already waiting for the same widgets does the same work
+      if (!j.lively()) for (Job o : it.line) if (!o.lively() && o.kind.equals(j.kind) && o.pano == j.pano && java.util.Arrays.equals(o.widgets, j.widgets)) { o.fresh |= j.fresh; o.w = j.w; o.h = j.h; o.then.addAll(j.then); return; }
+      if (j.lively()) it.line.addFirst(j); else it.line.add(j); it.next();
+    } catch (Throwable e) { Store.note(c, "starting the painter", e); for (Runnable r : j.then) r.run(); it = null; }
+  }
+  private void next() {
+    if (!up || cur != null) return; cur = line.poll(); if (cur == null) { rest(); return; }
+    final Job j = cur;
+    try {
+      JSONObject o = new JSONObject().put("id", j.id).put("kind", j.kind).put("w", j.w).put("h", j.h).put("d", j.d).put("frames", j.frames).put("fresh", j.fresh).put("pano", j.pano).put("grow", j.grow).put("star", j.star).put("act", 12);
+      if (j.x >= 0) o.put("x", j.x).put("y", j.y);
+      run("__job(" + JSONObject.quote(o.toString()) + ")");
+    } catch (Exception e) { finish(j, "asking", e); return; }
+    MAIN.postDelayed(new Runnable() { public void run() { if (cur == j) finish(j, "too slow", null); } }, j.fresh ? 30000 : 18000);
+  }
+  /** Nobody has asked for a while: hand the memory back. */
+  private void rest() { MAIN.postDelayed(new Runnable() { public void run() { if (it == Engine.this && cur == null && line.isEmpty() && SystemClock.elapsedRealtime() - idle > 230000) { end(); it = null; } } }, 240000); }
+  private void finish(Job j, String why, Throwable e) {
+    if (j.over) return; j.over = true;
+    if (why != null) { Store.note(c, "painting: " + why, e); if (++fails > 2) { fails = 0; end(); it = null; Iterator<Job> i = line.iterator(); while (i.hasNext()) for (Runnable r : i.next().then) r.run(); line.clear(); } } else fails = 0;
+    for (Runnable r : j.then) try { r.run(); } catch (Exception x) { /* it was only waiting */ }
+    if (cur == j) cur = null; idle = SystemClock.elapsedRealtime(); if (it == this) next();
+  }
+  @Override void lost() { MAIN.post(new Runnable() { public void run() { Job j = cur; if (it == Engine.this) it = null; if (j != null && !j.over) finish(j, "memory was needed elsewhere", null); for (Job q : line) for (Runnable r : q.then) r.run(); line.clear(); end(); } }); }
+
+  // ---- answers from the page ----
+  @JavascriptInterface public void engineUp() { MAIN.post(new Runnable() { public void run() { up = true; next(); } }); }
+  @JavascriptInterface public void frame(String id, String set, int i, String b64) {
+    Job j = cur; if (j == null || !j.id.equals(id) || j.over) return;
+    try {
+      byte[] b = Base64.decode(b64, Base64.DEFAULT); Bitmap p = BitmapFactory.decodeByteArray(b, 0, b.length); if (p == null) return;
+      // half the memory of a full picture, with fine grain so the night sky stays smooth
+      Bitmap q = Bitmap.createBitmap(p.getWidth(), p.getHeight(), Bitmap.Config.RGB_565); new Canvas(q).drawBitmap(p, 0, 0, new Paint(Paint.DITHER_FLAG | Paint.FILTER_BITMAP_FLAG)); p.recycle();
+      synchronized (j) { ("act".equals(set) ? j.act : j.loop).add(q); }
+    } catch (Throwable e) { Store.note(c, "unpacking a picture", e); }
+  }
+  @JavascriptInterface public void ready(final String id, String set) { MAIN.post(new Runnable() { public void run() { Job j = cur; if (j != null && j.id.equals(id) && !j.over && !j.act.isEmpty()) { j.actAt = SystemClock.elapsedRealtime(); try { Widgets.show(c, j, true); } catch (Throwable e) { Store.note(c, "showing a touch", e); } } } }); }
+  @JavascriptInterface public void done(final String id, final String json) {
+    MAIN.post(new Runnable() { public void run() {
+      final Job j = cur; if (j == null || !j.id.equals(id) || j.over) return; j.out = json;
+      long wait = j.actAt == 0 ? 0 : Math.max(0, j.actAt + 12 * 68 + 60 - SystemClock.elapsedRealtime());
+      MAIN.postDelayed(new Runnable() { public void run() { if (j.over) return; Throwable bad = null; try { if (!j.loop.isEmpty()) Widgets.show(c, j, false); } catch (Throwable e) { bad = e; } finish(j, bad == null ? null : "showing it", bad); } }, wait);
+    } });
+  }
+  @JavascriptInterface public void failed(final String id, final String why) { MAIN.post(new Runnable() { public void run() { Job j = cur; if (j != null && j.id.equals(id)) finish(j, why, null); } }); }
+  @JavascriptInterface public void haptic(String k) {}
+  @JavascriptInterface public void changed(String k) {}
+
+  /** The part of a picture that belongs to one page of the two-page view. */
+  static Bitmap cut(Bitmap b, int from, int w) { Bitmap q = Bitmap.createBitmap(w, b.getHeight(), Bitmap.Config.RGB_565); new Canvas(q).drawBitmap(b, new Rect(from, 0, from + w, b.getHeight()), new Rect(0, 0, w, b.getHeight()), null); return q; }
+}

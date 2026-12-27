@@ -1,0 +1,36 @@
+name: Try it on a phone
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: write }
+concurrency: { group: phone, cancel-in-progress: true }
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env: { API: "34" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q aapt apksigner dalvik-exchange libandroid-23-java zipalign zip > /dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Build
+        run: PATH=/usr/bin:$PATH ./app/android/build.sh
+      - name: Phone
+        run: |
+          S=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-$API;google_apis;x86_64"
+          (yes || true) | $S/sdkmanager --licenses > /dev/null 2>&1 || true
+          $S/sdkmanager --install emulator platform-tools "$I" > /dev/null
+          echo no | $S/avdmanager create avd -n p -k "$I" -d pixel_6 --force
+          printf 'hw.keyboard=no\nhw.ramSize=4096\nvm.heapSize=512\ndisk.dataPartition.size=6G\n' >> ~/.android/avd/p.avd/config.ini
+          nohup $ANDROID_HOME/emulator/emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -timezone America/Chicago -memory 4096 > emu.log 2>&1 &
+          timeout 300 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - name: Walk through it
+        run: PATH=$ANDROID_HOME/platform-tools:$PATH timeout 1900 python3 test/phone.py || true
+      - name: Keep the pictures
+        if: always()
+        run: |
+          mkdir -p shots; tail -50 emu.log > shots/emu.txt || true; cd shots; git init -q; git checkout -q -b shots; git config user.name Claude; git config user.email noreply@anthropic.com; git add -A; git commit -qm "Run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots

@@ -1,0 +1,81 @@
+package com.danish.madison;
+
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.NotificationManager;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.speech.RecognizerIntent;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.inputmethod.InputMethodManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import org.json.JSONObject;
+
+/** A screen of the app. Main shows all of it, Quick only the box for adding tasks. */
+public abstract class Page extends Activity {
+  static WeakReference<Page> on = new WeakReference<Page>(null);
+  Web web; FrameLayout box; int top = 28, bottom = 12; boolean stale; String first = "";
+  abstract String where();
+  static void tell(String js) { Page p = on.get(); if (p != null && p.web != null) p.web.run(js); }
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    try { android.view.WindowManager.LayoutParams a = getWindow().getAttributes(); a.getClass().getField("layoutInDisplayCutoutMode").setInt(a, 1); getWindow().setAttributes(a); } catch (Exception e) { /* older phones have no cutout */ }
+    box = new FrameLayout(this); setContentView(box); make();
+    box.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets i) {
+      float d = getResources().getDisplayMetrics().density; int t = Math.round(i.getSystemWindowInsetTop() / d), low = Math.round(i.getSystemWindowInsetBottom() / d); boolean keys = low > 110;
+      FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) web.w.getLayoutParams(); int m = keys ? i.getSystemWindowInsetBottom() : 0; if (p.bottomMargin != m) { p.bottomMargin = m; web.w.setLayoutParams(p); }
+      if (t != top || !keys && low != bottom) { top = t; if (!keys) bottom = low; web.run("document.documentElement.style.setProperty('--top','" + Math.max(8, top) + "px');document.documentElement.style.setProperty('--bot','" + bottom + "px')"); } return i;
+    } });
+  }
+  void make() { box.removeAllViews(); web = new Hands(); web.w.setBackgroundColor(this instanceof Quick ? Color.TRANSPARENT : 0xFF1B2350); box.addView(web.w, new FrameLayout.LayoutParams(-1, -1)); web.w.loadUrl(Web.ROOT + "index.html" + where()); }
+  @Override protected void onResume() { super.onResume(); on = new WeakReference<Page>(this); if (web.w != null) { web.w.onResume(); web.w.resumeTimers(); } web.run("window.__resume&&__resume()"); }
+  @Override protected void onPause() { super.onPause(); if (web.w != null) web.w.onPause(); }
+  @Override protected void onStop() { super.onStop(); if (stale) { stale = false; Pray.plan(this); Widgets.paint(getApplicationContext(), false, null); } }
+  @Override protected void onDestroy() { super.onDestroy(); if (on.get() == this) on.clear(); box.removeAllViews(); web.end(); }
+  @Override public void onBackPressed() { if (web.w == null) { finish(); return; } web.w.evaluateJavascript("window.__back?__back():false", new ValueCallback<String>() { @Override public void onReceiveValue(String v) { if (!"true".equals(v)) finish(); } }); }
+  @Override protected void onActivityResult(int q, int r, Intent i) { super.onActivityResult(q, r, i); if (q != 11) return; ArrayList<String> l = r == RESULT_OK && i != null ? i.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null; web.run("window.__heard&&__heard(" + (l == null || l.isEmpty() ? "null" : JSONObject.quote(l.get(0))) + ")"); }
+  void go(Intent i) { try { startActivity(i); } catch (Exception e) { Toast.makeText(this, "Your phone has no page for this", Toast.LENGTH_SHORT).show(); } }
+
+  /** What only the screen can do for its page. */
+  final class Hands extends Web {
+    Hands() { super(Page.this, Page.this); }
+    @Override void lost() { MAIN.post(new Runnable() { public void run() { if (!isFinishing()) { end(); make(); } } }); }
+    private void ui(Runnable r) { runOnUiThread(r); }
+    @JavascriptInterface public String insets() { return "{\"top\":" + Math.max(8, top) + ",\"bottom\":" + bottom + "}"; }
+    @JavascriptInterface public void haptic(final String k) { ui(new Runnable() { public void run() { if (w != null) w.performHapticFeedback("bump".equals(k) ? HapticFeedbackConstants.LONG_PRESS : "done".equals(k) ? HapticFeedbackConstants.VIRTUAL_KEY : HapticFeedbackConstants.KEYBOARD_TAP); } }); }
+    @JavascriptInterface public void sheet(boolean open) {}
+    @JavascriptInterface public void changed(final String k) { stale = true; ui(new Runnable() { public void run() { if ("tasks".equals(k)) Widgets.list(c); else { Widgets.overlays(c); Pray.plan(c); if ("pray".equals(k)) Pray.clear(c); } } }); }
+    @JavascriptInterface public void listen() { ui(new Runnable() { public void run() { try { startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_PROMPT, "Say everything you need to do").putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 3500L).putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 3000L), 11); } catch (Exception e) { Toast.makeText(Page.this, "Voice typing is not set up on this phone. The microphone on your keyboard works too.", Toast.LENGTH_LONG).show(); } } }); }
+    @JavascriptInterface public void keyboard() { ui(new Runnable() { public void run() { if (w == null) return; w.requestFocus(); ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(w, 0); } }); }
+    @JavascriptInterface public void close(final int added) { ui(new Runnable() { public void run() { if (added > 0) Toast.makeText(getApplicationContext(), added == 1 ? "Task added" : added + " tasks added", Toast.LENGTH_SHORT).show(); finish(); } }); }
+    @JavascriptInterface public String status() {
+      try { NotificationManager n = (NotificationManager) getSystemService(NOTIFICATION_SERVICE); boolean say = Build.VERSION.SDK_INT < 24 || Boolean.TRUE.equals(NotificationManager.class.getMethod("areNotificationsEnabled").invoke(n)), exact = Build.VERSION.SDK_INT < 31 || Boolean.TRUE.equals(AlarmManager.class.getMethod("canScheduleExactAlarms").invoke(getSystemService(ALARM_SERVICE)));
+        return new JSONObject().put("notify", say).put("exact", exact).put("battery", ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName())).put("error", Store.get(c, "lastError")).toString(); } catch (Exception e) { return "{}"; }
+    }
+    @JavascriptInterface public void askNotify() { ui(new Runnable() { public void run() { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0 && !Store.p(c).getBoolean("asked", false)) { Store.p(c).edit().putBoolean("asked", true).apply(); requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 12); } else go(new Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE", getPackageName())); } }); }
+    @JavascriptInterface public void askBattery() { ui(new Runnable() { public void run() { go(new Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", Uri.parse("package:" + getPackageName()))); } }); }
+    @JavascriptInterface public void askExact() { ui(new Runnable() { public void run() { go(new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM", Uri.parse("package:" + getPackageName()))); } }); }
+    /** Offer a widget to the home screen. */
+    @JavascriptInterface public void pin(final String k) { ui(new Runnable() { public void run() {
+      Class<?> w_ = "tasks".equals(k) ? TaskWidget.class : "left".equals(k) ? LeftWidget.class : "right".equals(k) ? RightWidget.class : ViewWidget.class; boolean ok = false;
+      try { ok = Boolean.TRUE.equals(AppWidgetManager.class.getMethod("requestPinAppWidget", ComponentName.class, Bundle.class, android.app.PendingIntent.class).invoke(AppWidgetManager.getInstance(c), new ComponentName(c, w_), null, null)); } catch (Exception e) { Store.note(c, "adding a widget", e); }
+      if (!ok) Toast.makeText(Page.this, "Hold an empty spot on your home screen, tap Widgets, and pick Madison", Toast.LENGTH_LONG).show();
+    } }); }
+  }
+}

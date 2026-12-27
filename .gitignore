@@ -1,0 +1,6 @@
+key.p12
+*.apk
+out/
+__pycache__/
+_*.jpg
+_mock.html

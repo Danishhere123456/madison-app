@@ -1,0 +1,156 @@
+package com.danish.madison;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Point;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.os.Bundle;
+import android.util.DisplayMetrics;
+import android.view.Display;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.RemoteViews;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Everything on the home screen: the view, its two-page version in a left and a right half, and the task list. */
+final class Widgets {
+  static final int NOW = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+  static final int[] P = {R.id.p0, R.id.p1, R.id.p2, R.id.p3, R.id.p4}, RI = {R.id.r0, R.id.r1, R.id.r2, R.id.r3, R.id.r4}, KI = {R.id.k0, R.id.k1, R.id.k2, R.id.k3, R.id.k4}, WI = {R.id.w0, R.id.w1, R.id.w2, R.id.w3, R.id.w4};
+  static final int[] EM = {R.drawable.em_fajr, R.drawable.em_dhuhr, R.drawable.em_asr, R.drawable.em_maghrib, R.drawable.em_isha};
+  static long lastPaint;
+
+  static int[] ids(Context c, Class<?> k) { try { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, k)); } catch (Exception e) { return new int[0]; } }
+  static boolean any(Context c) { return ids(c, ViewWidget.class).length + ids(c, LeftWidget.class).length + ids(c, RightWidget.class).length + ids(c, TaskWidget.class).length > 0; }
+  static float density(Context c) { return c.getResources().getDisplayMetrics().density; }
+  static Point screen(Context c) { Point p = new Point(); Display d = ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay(); d.getRealSize(p); return p.x > p.y ? new Point(p.y, p.x) : p; }
+  /** Width and height in dp, as the home screen shows it upright. */
+  static int[] size(Context c, int id, int w0, int h0) { Bundle o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id); int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT); return new int[] {w > 60 ? w : w0, h > 60 ? h : h0}; }
+  /** What one home screen page hides between the two halves. */
+  static int gap(Context c, int w) { return Math.max(8, Math.min(90, Math.round(screen(c).x / density(c)) - w)); }
+
+  // ---- asking for pictures ----
+  static Engine.Job job(Context c, String kind, int[] widgets, int w, int h, boolean pano) {
+    Engine.Job j = new Engine.Job(); j.kind = kind; j.widgets = widgets; j.h = h; j.pano = pano; j.gap = pano ? gap(c, w) : 0; j.w = pano ? 2 * w + j.gap : w; j.d = Math.min(3f, density(c));
+    // Android lets a widget hold one and a half screens of pictures: stay well inside that
+    Point s = screen(c); double room = 6.0 * s.x * s.y * .62, one = 2.0 * w * h * j.d * j.d; if (one * 2 > room) { j.d *= (float) Math.sqrt(room / (one * 2)); one = room / 2; } j.frames = (int) Math.max(2, Math.min(6, room / one)); return j;
+  }
+  static List<Engine.Job> jobs(Context c) {
+    List<Engine.Job> l = new ArrayList<Engine.Job>();
+    for (int id : ids(c, ViewWidget.class)) { int[] s = size(c, id, 344, 172); l.add(job(c, "view", new int[] {id}, s[0], s[1], false)); }
+    int[] a = ids(c, LeftWidget.class), b = ids(c, RightWidget.class);
+    if (a.length + b.length > 0) { int[] all = new int[a.length + b.length]; System.arraycopy(a, 0, all, 0, a.length); System.arraycopy(b, 0, all, a.length, b.length); int[] s = size(c, all[0], 344, 172); l.add(job(c, "view", all, s[0], s[1], true)); }
+    for (int id : ids(c, TaskWidget.class)) { int[] s = size(c, id, 344, 260); l.add(job(c, "tasks", new int[] {id}, s[0], s[1], false)); }
+    return l;
+  }
+  /** Paint them all again. fresh: ask the weather, the sky and the prayer times again first. */
+  static void paint(final Context c, final boolean fresh, final Runnable then) {
+    Web.MAIN.post(new Runnable() { public void run() {
+      List<Engine.Job> l = jobs(c); if (l.isEmpty()) { Engine.Job d = new Engine.Job(); d.kind = "data"; d.w = 100; d.h = 60; d.d = 1; d.frames = 0; l.add(d); if (!fresh) { if (then != null) then.run(); return; } }
+      lastPaint = System.currentTimeMillis(); l.get(0).fresh = fresh; final int[] left = {l.size()};
+      for (Engine.Job j : l) { if (then != null) j.then.add(new Runnable() { public void run() { if (--left[0] == 0) then.run(); } }); Engine.ask(c, j); }
+    } });
+  }
+  static void lively(final Context c, final String kind, final int widget, final float x, final float y, final int star, final boolean grow, final Runnable then) {
+    Web.MAIN.post(new Runnable() { public void run() {
+      boolean any = false; final int[] left = {0}; List<Engine.Job> l = new ArrayList<Engine.Job>();
+      for (Engine.Job j : jobs(c)) { if (!j.kind.equals(kind)) continue; int at = -1; for (int i = 0; i < j.widgets.length; i++) if (j.widgets[i] == widget) at = i; if (widget != 0 && at < 0) continue;
+        if (x >= 0) { j.x = x; if (j.pano) { float w = (j.w - j.gap) / 2f; j.x = (x * w + (right(c, widget) ? w + j.gap : 0)) / j.w; } j.y = y; } j.star = star; j.grow = grow; j.frames = Math.min(j.frames, 4); l.add(j); }
+      left[0] = l.size(); if (l.isEmpty() && then != null) then.run();
+      for (Engine.Job j : l) { if (then != null) j.then.add(new Runnable() { public void run() { if (--left[0] == 0) then.run(); } }); Engine.ask(c, j); }
+    } });
+  }
+  static boolean right(Context c, int id) { for (int i : ids(c, RightWidget.class)) if (i == id) return true; return false; }
+
+  // ---- putting them on the home screen ----
+  static void show(Context c, Engine.Job j, boolean act) {
+    AppWidgetManager m = AppWidgetManager.getInstance(c); List<Bitmap> pics; synchronized (j) { pics = new ArrayList<Bitmap>(act ? j.act : j.loop); } if (pics.isEmpty()) return;
+    JSONObject out = new JSONObject(); try { if (j.out != null) { out = new JSONObject(j.out); Store.set(c, "out" + j.kind + j.pano, new JSONObject().put("ink", out.optString("ink")).put("parts", out.opt("parts")).put("temp", out.opt("temp")).toString()); } else out = Store.obj(c, "out" + j.kind + j.pano); } catch (Exception e) { Store.note(c, "reading the picture's notes", e); }
+    boolean dark = "dark".equals(out.optString("ink"));
+    for (int id : j.widgets) {
+      boolean rt = j.pano && right(c, id); int page = j.pano ? (j.w - j.gap) / 2 : j.w; List<Bitmap> l = pics;
+      if (j.pano) { l = new ArrayList<Bitmap>(); for (Bitmap b : pics) { int w = Math.round(b.getWidth() * (float) page / j.w); l.add(Engine.cut(b, rt ? b.getWidth() - w : 0, w)); } }
+      RemoteViews v = "tasks".equals(j.kind) ? tasks(c, id, j.h) : view(c, id, page, j.h, dark, rt, out); pictures(c, v, l, act);
+      if (!"tasks".equals(j.kind)) { try { zones(c, v, id, page, j.h, rt ? page + j.gap : 0, out.optJSONObject("parts")); } catch (Exception e) { Store.note(c, "touch areas", e); } JSONArray say = act ? null : out.optJSONArray("say"); if (say != null && j.x >= 0 && (!j.pano || rt == j.x > .5f)) bubble(c, v, id, say, rt); }
+      m.updateAppWidget(id, v); if ("tasks".equals(j.kind)) m.notifyAppWidgetViewDataChanged(id, R.id.list);
+    }
+  }
+  /** A still one underneath, and over it a slow dissolve through the others, so the water and the lights never stand still. */
+  private static void pictures(Context c, RemoteViews v, List<Bitmap> l, boolean act) {
+    String p = c.getPackageName(); v.setImageViewBitmap(R.id.base, l.get(act ? l.size() - 1 : 0)); v.removeAllViews(R.id.box); RemoteViews f = new RemoteViews(p, act ? R.layout.flip_act : R.layout.flip_loop);
+    for (Bitmap b : l) { RemoteViews q = new RemoteViews(p, R.layout.frame); q.setImageViewBitmap(R.id.pic, b); f.addView(R.id.flip, q); }
+    if (act) for (int i = 0; i < 30; i++) { RemoteViews q = new RemoteViews(p, R.layout.frame); q.setImageViewBitmap(R.id.pic, l.get(l.size() - 1)); f.addView(R.id.flip, q); }
+    if (l.size() > 1) v.addView(R.id.box, f);
+  }
+  private static RemoteViews view(Context c, int id, int w, int h, boolean dark, boolean rt, JSONObject out) {
+    boolean tall = w < h * 1.45f; RemoteViews v = new RemoteViews(c.getPackageName(), rt ? R.layout.view_right : tall ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l);
+    if (rt) return v; over(c, v, id, tall, dark);
+    v.setTextViewText(R.id.n1, "Madison" + (out.isNull("temp") ? "" : ", " + out.optInt("temp") + "\u00b0F")); String city = Store.obj(c, "madSet").optString("city", "Lahore"), f = "'" + city + ",' EEEE"; v.setCharSequence(R.id.n2, "setFormat12Hour", f); v.setCharSequence(R.id.n2, "setFormat24Hour", f);
+    PendingIntent open = open(c, false); v.setOnClickPendingIntent(R.id.head, open); v.setOnClickPendingIntent(R.id.clocks, open); return v;
+  }
+  /** The prayer label and, when it is open, the five to tick. */
+  private static void over(Context c, RemoteViews v, int id, boolean tall, boolean dark) {
+    long t = System.currentTimeMillis(); List<Store.Pr> l = Store.prayers(c); boolean open = Store.p(c).getBoolean("open" + id, false); v.setViewVisibility(R.id.say, View.GONE);
+    if (l.isEmpty()) { v.setViewVisibility(R.id.pill, View.GONE); v.setViewVisibility(R.id.five, View.GONE); return; } v.setViewVisibility(R.id.pill, View.VISIBLE);
+    Store.Pr n = Store.now(l, t); if (n != null && n.done) n = null; Store.Pr s = n != null ? n : Store.next(l, t); if (s == null) s = l.get(0);
+    v.setImageViewResource(R.id.em, EM[s.i]); v.setTextViewText(R.id.pname, Store.NAME[s.i]); v.setTextViewText(R.id.pleft, (n != null ? "until " + Store.clock(n.to) : "at " + Store.clock(s.from))); v.setViewVisibility(R.id.pok, n != null ? View.VISIBLE : View.GONE);
+    v.setOnClickPendingIntent(R.id.pill, act(c, "five", id, 0, null)); if (n != null) v.setOnClickPendingIntent(R.id.pok, act(c, "mark", id, n.i, n.day));
+    v.setViewVisibility(R.id.five, open ? View.VISIBLE : View.GONE); v.setViewVisibility(R.id.pill, open ? View.GONE : View.VISIBLE); v.setOnClickPendingIntent(R.id.shut, act(c, "five", id, 0, null)); String day = Store.prayDay(l, t);
+    for (Store.Pr p : l) if (p.day.equals(day)) { v.setTextViewText(WI[p.i], Store.clock(p.from)); v.setViewVisibility(KI[p.i], p.done ? View.VISIBLE : View.GONE); boolean cur = n != null && n.i == p.i && n.day.equals(p.day); v.setViewVisibility(RI[p.i], p.done || cur ? View.VISIBLE : View.INVISIBLE); if (p.done || cur) v.setImageViewResource(RI[p.i], p.done ? dark ? R.drawable.done_d : R.drawable.done_l : dark ? R.drawable.now_d : R.drawable.now_l); v.setOnClickPendingIntent(P[p.i], act(c, t >= p.from ? "mark" : "none", id, p.i, p.day)); }
+  }
+  /** Only the label and the five, at once and without touching the picture. */
+  static void overlays(Context c) {
+    try {
+      AppWidgetManager m = AppWidgetManager.getInstance(c); boolean pano = false;
+      for (Class<?> k : new Class<?>[] {ViewWidget.class, LeftWidget.class}) { for (int id : ids(c, k)) { JSONObject o = Store.obj(c, "outview" + pano); if (!o.has("ink")) continue; boolean dark = "dark".equals(o.optString("ink")); int[] s = size(c, id, 344, 172); boolean tall = s[0] < s[1] * 1.45f; RemoteViews v = new RemoteViews(c.getPackageName(), tall ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l); over(c, v, id, tall, dark); m.partiallyUpdateAppWidget(id, v); } pano = true; }
+    } catch (Exception e) { Store.note(c, "prayer label", e); }
+  }
+  private static void bubble(final Context c, RemoteViews v, final int id, JSONArray say, final boolean rt) {
+    android.text.SpannableString s = new android.text.SpannableString(say.optString(0) + "\n" + say.optString(1)); s.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, say.optString(0).length(), 0); v.setTextViewText(R.id.say, s); v.setViewVisibility(R.id.say, View.VISIBLE); if (!rt) v.setViewVisibility(R.id.five, View.GONE);
+    Web.MAIN.postDelayed(new Runnable() { public void run() { if (rt) { try { RemoteViews q = new RemoteViews(c.getPackageName(), R.layout.view_right); q.setViewVisibility(R.id.say, View.GONE); AppWidgetManager.getInstance(c).partiallyUpdateAppWidget(id, q); } catch (Exception e) { /* next refresh */ } } else overlays(c); } }, 7000);
+  }
+  /** Where to touch: the sky, the water and the land in squares, and over them each building, bird and thing on the shore. */
+  private static void zones(Context c, RemoteViews v, int id, int w, int h, int off, JSONObject o) throws Exception {
+    v.removeAllViews(R.id.zones); if (o == null) return; double wy = o.optDouble("wy", h * .6), land = o.optDouble("land", h * .8); int n = 0; double[][] rows = {{0, wy / 3}, {wy / 3, wy * 2 / 3}, {wy * 2 / 3, wy}, {wy, (wy + land) / 2}, {(wy + land) / 2, land}, {land, h}};
+    for (double[] r : rows) for (int i = 0; i < 6; i++) n = zone(c, v, id, n, w, h, i * w / 6.0, r[0], w / 6.0, r[1] - r[0]);
+    JSONArray a = o.optJSONArray("parts"); for (int i = 0; a != null && i < a.length() && n < 78; i++) { JSONArray p = a.getJSONArray(i); double x = p.getDouble(1) - off, y = p.getDouble(2), pw = p.getDouble(3), ph = p.getDouble(4); if (x + pw / 2 < 0 || x + pw / 2 > w || y + ph / 2 > h) continue; n = zone(c, v, id, n, w, h, x, y, pw, ph); }
+  }
+  private static int zone(Context c, RemoteViews v, int id, int n, int w, int h, double x, double y, double pw, double ph) {
+    float d = density(c); RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); int l = (int) Math.max(0, x * d), t = (int) Math.max(0, y * d), r = (int) Math.max(0, (w - x - pw) * d), b = (int) Math.max(0, (h - y - ph) * d); z.setViewPadding(R.id.pad, l, t, r, b);
+    Intent i = new Intent(c, Act.class).setAction("zone").setData(Uri.parse("madison://zone/" + id + "/" + n)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND).putExtra("w", id).putExtra("x", (float) ((x + pw / 2) / w)).putExtra("y", (float) ((y + ph / 2) / h));
+    z.setOnClickPendingIntent(R.id.hit, PendingIntent.getBroadcast(c, 0, i, NOW)); v.addView(R.id.zones, z); return n + 1;
+  }
+  static PendingIntent act(Context c, String what, int id, int i, String day) { return PendingIntent.getBroadcast(c, 0, new Intent(c, Act.class).setAction(what).setData(Uri.parse("madison://" + what + "/" + id + "/" + i + "/" + day)).putExtra("w", id).putExtra("i", i).putExtra("day", day).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), NOW); }
+  static PendingIntent open(Context c, boolean tasks) { return PendingIntent.getActivity(c, tasks ? 2 : 1, new Intent(c, Main.class).setAction(tasks ? "tasks" : "view").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), NOW); }
+  static PendingIntent quick(Context c, boolean mic) { return PendingIntent.getActivity(c, mic ? 4 : 3, new Intent(c, Quick.class).setAction(mic ? "mic" : "type").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK), NOW); }
+
+  // ---- the list ----
+  private static RemoteViews tasks(Context c, int id, int h) {
+    float d = density(c); RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.tasks); v.setImageViewBitmap(R.id.greet, words(c, "Tasks", (int) (26 * d), 0xFFFFFFFF, 0)); v.setTextViewText(R.id.count, count(c)); int p = (int) (8 * d); v.setViewPadding(R.id.keep, p, p, p, (int) (h * .20 * d));
+    v.setRemoteAdapter(R.id.list, new Intent(c, Rows.class).setData(Uri.parse("madison://rows/" + id))); v.setEmptyView(R.id.list, R.id.none);
+    v.setPendingIntentTemplate(R.id.list, PendingIntent.getBroadcast(c, 9, new Intent(c, Act.class).setAction("task"), PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? 1 << 25 : 0)));
+    v.setOnClickPendingIntent(R.id.top, open(c, true)); v.setOnClickPendingIntent(R.id.mic, quick(c, true)); v.setOnClickPendingIntent(R.id.plus, quick(c, false)); return v;
+  }
+  static String count(Context c) { List<JSONObject> l = Store.tasks(c); int n = Store.left(l), k = l.size() - n; return n > 0 ? n + " to do" + (k > 0 ? ", " + k + " done" : "") : k > 0 ? "all " + k + " done" : ""; }
+  /** The list has changed: show it at once, then let a flower grow. */
+  static void list(Context c) {
+    try { AppWidgetManager m = AppWidgetManager.getInstance(c); for (int id : ids(c, TaskWidget.class)) { RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.tasks); v.setTextViewText(R.id.count, count(c)); m.partiallyUpdateAppWidget(id, v); m.notifyAppWidgetViewDataChanged(id, R.id.list); } } catch (Exception e) { Store.note(c, "task list", e); }
+  }
+
+  private static Typeface serif;
+  /** Widgets cannot use an app's own lettering, so the title of the list is drawn as a small picture. */
+  static Bitmap words(Context c, String s, int h, int ink, int glow) {
+    if (serif == null) try { serif = Typeface.createFromAsset(c.getAssets(), "serif.ttf"); } catch (Exception e) { serif = Typeface.SERIF; }
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG); p.setTypeface(serif); p.setTextSize(h * .88f); p.setColor(ink); if (glow != 0) p.setShadowLayer(h * .14f, 0, h * .02f, glow); int w = Math.max(1, (int) Math.ceil(p.measureText(s)) + h / 3); Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); new Canvas(b).drawText(s, 0, h * .76f, p); return b;
+  }
+}
