@@ -38,7 +38,7 @@ final class Engine extends Web {
     w.measure(View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(64, View.MeasureSpec.EXACTLY)); w.layout(0, 0, 64, 64);
     matter(2); w.onResume(); w.resumeTimers(); w.loadUrl(ROOT + "engine.html");
   }
-  /** How much the page's own process matters to Android: 2 while it paints, 0 while it rests. Every change makes Android look at it again, which also wakes it. */
+  /** How much the page's own process matters to Android: 2 while it paints, 1 while it rests, so it sleeps and wakes together with the app. Every change makes Android look at it again, which also wakes it. */
   private void matter(int n) { try { if (w != null) WebView.class.getMethod("setRendererPriorityPolicy", int.class, boolean.class).invoke(w, n, false); } catch (Exception e) { /* older phones do not put it to sleep */ } }
   private void wake() { if (w == null || gone) return; matter(0); w.onPause(); MAIN.postDelayed(new Runnable() { public void run() { if (w != null && !gone) { w.onResume(); matter(2); } } }, 60); }
   /** Listens for signs of life while a picture is being painted: after a silence the page is woken, after a long one a new page takes over. */
@@ -55,7 +55,7 @@ final class Engine extends Web {
   static boolean busy() { return it != null && (it.cur != null || !it.line.isEmpty()); }
   /** Add a picture to the line. Call from the main thread. */
   static void ask(Context c, Job j) {
-    idle = SystemClock.elapsedRealtime();
+    idle = SystemClock.elapsedRealtime(); Pulse.feel(c);
     try {
       if (it != null && (it.w == null || it.gone)) it = null;
       if (it == null) it = new Engine(c);
@@ -65,7 +65,7 @@ final class Engine extends Web {
     } catch (Throwable e) { Store.note(c, "starting the painter", e); for (Runnable r : j.then) r.run(); it = null; }
   }
   private void next() {
-    if (!up || cur != null) return; cur = line.poll(); if (cur == null) { matter(0); Keep.free(); rest(); return; } matter(2); beat = SystemClock.elapsedRealtime(); watch(cur);
+    if (!up || cur != null) return; cur = line.poll(); if (cur == null) { matter(1); Keep.free(); rest(); return; } matter(2); beat = SystemClock.elapsedRealtime(); watch(cur);
     final Job j = cur;
     try {
       JSONObject o = new JSONObject().put("id", j.id).put("kind", j.kind).put("w", j.w).put("h", j.h).put("d", j.d).put("frames", j.frames).put("fresh", j.fresh).put("pano", j.pano).put("grow", j.grow).put("star", j.star).put("act", 12).put("left", j.left).put("clear", j.clear); j.from = SystemClock.elapsedRealtime();

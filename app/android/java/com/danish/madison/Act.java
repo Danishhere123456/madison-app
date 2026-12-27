@@ -7,7 +7,7 @@ import android.content.Intent;
 /** A touch on a widget, or on a notification's button. */
 public class Act extends BroadcastReceiver {
   @Override public void onReceive(final Context c, Intent i) {
-    final String a = String.valueOf(i.getAction()); int w = i.getIntExtra("w", 0); // a second tap is only handed over once the first is let go, so a touch on the picture is held just long enough to get the painter going
+    final String a = String.valueOf(i.getAction()); Pulse.feel(c); int w = i.getIntExtra("w", 0); // a second tap is only handed over once the first is let go, so a touch on the picture is held just long enough to get the painter going
     final Runnable end = ViewWidget.held(goAsync(), "zone".equals(a) ? 800 : 7000);
     try {
       if ("zone".equals(a)) { Widgets.lively(c, "view", w, i.getFloatExtra("x", .5f), i.getFloatExtra("y", .5f), -1, false, end); return; }

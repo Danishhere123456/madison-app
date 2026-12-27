@@ -44,9 +44,9 @@ public abstract class Page extends Activity {
     } });
   }
   void make() { box.removeAllViews(); web = new Hands(); web.w.setBackgroundColor(this instanceof Quick ? Color.TRANSPARENT : 0xFF1B2350); box.addView(web.w, new FrameLayout.LayoutParams(-1, -1)); web.w.loadUrl(Web.ROOT + "index.html" + where()); }
-  @Override protected void onResume() { super.onResume(); on = new WeakReference<Page>(this); if (web.w != null) { web.w.onResume(); web.w.resumeTimers(); } web.run("window.__resume&&__resume()"); }
+  @Override protected void onResume() { super.onResume(); Pulse.front(true); on = new WeakReference<Page>(this); if (web.w != null) { web.w.onResume(); web.w.resumeTimers(); } web.run("window.__resume&&__resume()"); }
   @Override protected void onPause() { super.onPause(); if (web.w != null) web.w.onPause(); }
-  @Override protected void onStop() { super.onStop(); if (stale) { stale = false; Pray.plan(this); Widgets.paint(getApplicationContext(), false, null); } }
+  @Override protected void onStop() { super.onStop(); Pulse.front(false); if (stale) { stale = false; Pray.plan(this); Widgets.paint(getApplicationContext(), false, null); } }
   @Override protected void onDestroy() { super.onDestroy(); if (on.get() == this) on.clear(); box.removeAllViews(); web.end(); }
   @Override public void onBackPressed() { if (web.w == null) { finish(); return; } web.w.evaluateJavascript("window.__back?__back():false", new ValueCallback<String>() { @Override public void onReceiveValue(String v) { if (!"true".equals(v)) finish(); } }); }
   @Override protected void onActivityResult(int q, int r, Intent i) { super.onActivityResult(q, r, i); if (q != 11) return; ArrayList<String> l = r == RESULT_OK && i != null ? i.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null; web.run("window.__heard&&__heard(" + (l == null || l.isEmpty() ? "null" : JSONObject.quote(l.get(0))) + ")"); }

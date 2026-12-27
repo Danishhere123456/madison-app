@@ -162,9 +162,10 @@ def alert():
         t=int(q[0])/1000-6;say('set clock to',time.ctime(t),sh(f'date @{int(t)}'));sh('am broadcast -a android.intent.action.TIME_SET');time.sleep(14);sh('cmd statusbar expand-notifications');time.sleep(2);shot('prayer_alert');say(sh('dumpsys notification --noredact | grep -A25 "pkg='+P+'" | grep -E "title|text|channel" | head'));sh('cmd statusbar collapse');time.sleep(12);shot('home_after_alert')
 def stress():
     """Leave the phone alone until Android puts the app to sleep, then touch a prayer. Again and again, each time after a little longer."""
-    for k in(12,20,30,45,14,25):
-        l=where('pill') or where('five')
-        z=[n for n in ui() if n['resource-id'].endswith(':id/shut')]
+    for k in(2,12,20,3,30,14,2,25):
+        U=ui()
+        if not any(n['resource-id'].endswith((':id/pill',':id/shut')) for n in U):where('zones');U=ui()
+        z=[n for n in U if n['resource-id'].endswith(':id/shut')]
         if z:q=mid(z[0]);tap(q[0],q[1]);time.sleep(4)
         time.sleep(k);n=[n for n in ui() if n['resource-id'].endswith(':id/pill')];t0=time.time()
         if not n:say('no label',k);continue
@@ -174,8 +175,8 @@ def stress():
         if p:q=mid(p[0]);tap(q[0],q[1])
         say('after',k,'s asleep: opened in',round(t1-t0,1) if p else 'never')
 def report():
-    a=sh('dumpsys dropbox --print data_app_anr');i=a.find('"main"');say('--- main thread at the ANR:',a[i:i+5200] if i>=0 else 'none')
-    say('last error noted by the app:',prefs('lastError'));say(sh(f'dumpsys meminfo {P} | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | head'));l=open('shots/full.txt',errors='replace').read();open('shots/logcat.txt','w').write('\n'.join(x for x in l.split('\n') if re.search('freez|ANR|Madison|danish|RemoteViews|AppWidget|appwidget|BroadcastQueue|FATAL',x))[-400000:]);say('\n'.join(x[6:230] for x in l.split('\n') if re.search('/Madison|ANR in com.danish|FATAL|freezing.*(danish|webview)|unfroz|Keep',x))[-9000:]);say('crashes:',l.count('FATAL EXCEPTION'),'ANR:',l.count('ANR in '))
+    a=sh('dumpsys dropbox --print data_app_anr');i=a.find('"main"');say('no pulse:',prefs('noPulse'));say('--- main thread at the ANR:',a[i:i+5200] if i>=0 else 'none')
+    say('last error noted by the app:',prefs('lastError'));say(sh(f'dumpsys meminfo {P} | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | head'));l=open('shots/full.txt',errors='replace').read();open('shots/logcat.txt','w').write('\n'.join(x for x in l.split('\n') if re.search('freez|froze|ANR|Madison|danish|RemoteViews|AppWidget|appwidget|BroadcastQueue|FATAL',x))[-400000:]);say('\n'.join(x[6:230] for x in l.split('\n') if re.search('/Madison|^\\S+ \\S+ W/Madison|ANR in com.danish|FATAL|freezing.*(danish|webview)|unfroz|Keep',x))[-9000:]);say('crashes:',l.count('FATAL EXCEPTION'),'ANR:',l.count('ANR in '))
 PARTS=open('test/parts.txt').read().split()
 for f in PARTS:step(globals()[f])
 os.remove('shots/full.txt')
