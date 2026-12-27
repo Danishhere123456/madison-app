@@ -15,6 +15,6 @@ public class Tick extends BroadcastReceiver {
   }
   @Override public void onReceive(Context c, Intent i) {
     next(c); Pray.plan(c); boolean awake = ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive(); if ("tick".equals(i.getAction()) && !awake && System.currentTimeMillis() - Widgets.lastPaint < 3 * FIVE) return;
-    final Runnable end = ViewWidget.held(goAsync(), 25000); Widgets.paint(c, true, new Runnable() { public void run() { Pray.plan(App.me); end.run(); } });
+    final Runnable end = ViewWidget.held(goAsync(), 25000); if (Wall.live(c) && Wall.seen()) Wall.tell("window.__refresh&&__refresh()"); Widgets.paint(c, true, new Runnable() { public void run() { Pray.plan(App.me); end.run(); } });
   }
 }

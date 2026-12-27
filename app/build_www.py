@@ -6,8 +6,8 @@ f=rd(S+'faith.js');em=f[f.index('let emN=0;'):f.index("const fcss=")]
 bg=rd(S+'background.js');bg=bg[:bg.index("const NAME={fajr:'Fajr'")]
 core=rd(A+'js/core.js').replace('//BACKGROUND',bg)
 common="'use strict';\n"+base+'\n'+rd(A+'js/garble.js').replace("if(typeof module!=='undefined')module.exports=garble;",'')+core+em+rd(A+'js/skytip.js')
-open(O+'app.js','w').write('(()=>{'+common+rd(A+'js/ui.js')+'})();');open(O+'engine.js','w').write('(()=>{'+common+rd(A+'js/engine.js')+'})();')
-for n in('index.html','engine.html','app.css'):shutil.copy(A+n,O+n)
+open(O+'app.js','w').write('(()=>{'+common+rd(A+'js/ui.js')+'})();');open(O+'engine.js','w').write('(()=>{'+common+rd(A+'js/engine.js')+'})();');open(O+'wall.js','w').write('(()=>{'+common+rd(A+'js/wall.js')+'})();')
+for n in('index.html','engine.html','wall.html','app.css'):shutil.copy(A+n,O+n)
 X='/tmp/npmf/';shutil.copy(X+'x_fontsource-instrument-serif-6.0.0.tgz/package/files/instrument-serif-latin-400-normal.woff2',O+'fonts/serif.woff2');shutil.copy(X+'x_fontsource-variable-inter-6.0.0.tgz/package/files/inter-latin-wght-normal.woff2',O+'fonts/inter.woff2')
 W='/home/claude/madison/webp/';n=0
 for p in glob.glob(W+'far_*.webp')+glob.glob(W+'phone*_*.webp')+glob.glob(W+'clouds_*.webp'):

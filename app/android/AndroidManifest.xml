@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.danish.madison" android:versionCode="1" android:versionName="1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.danish.madison" android:versionCode="2" android:versionName="2.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -10,6 +10,7 @@
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
   <uses-permission android:name="android.permission.WAKE_LOCK"/>
   <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+  <uses-feature android:name="android.software.live_wallpaper" android:required="false"/>
   <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent></queries>
   <application android:name=".App" android:label="Madison" android:icon="@mipmap/ic" android:theme="@style/App" android:allowBackup="true" android:largeHeap="true" android:hardwareAccelerated="true" android:supportsRtl="false">
     <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale">
@@ -25,6 +26,7 @@
     <receiver android:name=".Act" android:exported="false"/>
     <receiver android:name=".Tick" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter></receiver>
     <service android:name=".Keep" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
+    <service android:name=".Wall" android:exported="true" android:label="@string/wall_name" android:permission="android.permission.BIND_WALLPAPER"><intent-filter><action android:name="android.service.wallpaper.WallpaperService"/></intent-filter><meta-data android:name="android.service.wallpaper" android:resource="@xml/wall"/></service>
     <service android:name=".Rows" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS"/>
   </application>
 </manifest>

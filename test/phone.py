@@ -72,11 +72,11 @@ def settings():
     return -1
 def widgets():
     time.sleep(12);say('settings open after taps:',settings());shot('settings')
-    for k,y in(('Left',279),('Task',383),('Right',331),('View',175),('Long',227)):
+    for k,y in(('Left','left half'),('Task','Add the tasks'),('Right','right half'),('View','Add the wide view'),('Long','Add the long view')):
         if k not in open('test/widgets.txt').read():continue
         for go in range(4):
             if not dialog():
-                sh(f'am start -n {P}/.Main');time.sleep(3);settings();at(150,y)
+                sh(f'am start -n {P}/.Main');time.sleep(3);settings();hit(y)
                 for _ in range(6):
                     time.sleep(2)
                     if dialog():break
@@ -174,6 +174,48 @@ def stress():
         t1=time.time()
         if p:q=mid(p[0]);tap(q[0],q[1])
         say('after',k,'s asleep: opened in',round(t1-t0,1) if p else 'never')
+def onwall():return 'com.danish.madison' in sh("dumpsys wallpaper | grep -iE 'mWallpaperComponent|mCurrentWallpaper|component' | head -5")
+def wallset():
+    """Pick the live wallpaper the way a person does: Android's own page, then its button."""
+    say(sh('am start -a android.service.wallpaper.CHANGE_LIVE_WALLPAPER --ecn android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT com.danish.madison/.Wall'));time.sleep(25);shot('wall_preview')
+    for go in range(8):
+        l=ui();t=[n['text'] or n['content-desc'] for n in l if n['text'] or n['content-desc']];say('page',t[:14])
+        if onwall():break
+        b=[n for n in l if re.search('^(set wallpaper|set|home screen|home and lock screens?|set on home.*|apply)$',(n['text'] or n['content-desc']).strip(),re.I)]
+        if b:
+            b.sort(key=lambda n:0 if re.search('home and lock',n['text'],re.I) else 1 if re.search('home',n['text'],re.I) else 2);m=mid(b[0]);tap(m[0],m[1])
+        time.sleep(6)
+    say('is the wallpaper:',onwall());say(sh('dumpsys wallpaper | head -40'));home();time.sleep(30);shot('wall_home')
+def wallpages():
+    home()
+    for i in range(3):shot(f'wall_page_{i}');swipe(1)
+    for i in range(4):swipe(-1)
+def reel(name,secs,do):
+    r=subprocess.Popen(['adb','shell',f'screenrecord --time-limit {secs} --bit-rate 9000000 /sdcard/{name}.mp4']);time.sleep(2)
+    try:do()
+    finally:
+        try:r.wait(timeout=secs+15)
+        except Exception:r.kill()
+        time.sleep(2);adb('pull',f'/sdcard/{name}.mp4',f'shots/{name}.mp4',t=90)
+def slow(d,ms=1600):w,h=WH;sh(f'input swipe {int(w*(.88 if d>0 else .12))} {int(h*.62)} {int(w*(.12 if d>0 else .88))} {int(h*.62)} {ms}')
+def wallfilm():
+    home()
+    def do():
+        w,h=WH;time.sleep(4);sh(f'input swipe {int(w*.5)} {int(h*.70)} {int(w*.42)} {int(h*.76)} 900');time.sleep(3);slow(1);time.sleep(3);tap(w*.24,h*.65);time.sleep(4);slow(-1);time.sleep(3)
+    reel('wallfilm',34,do)
+def glass():
+    """A touch through a clear widget, and its prayer label."""
+    home();shot('glass_before');l=[mid(n)[2] for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',l);wtouch();shot('glass_after')
+def frame():
+    """The live picture only inside the widget."""
+    sh(f'am start -n {P}/.Main');time.sleep(6);say('settings',settings());hit('^In the widget$');time.sleep(4);shot('frame_settings');home();time.sleep(25);shot('frame_waiting')
+    l=[mid(n) for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',l)
+    if l:
+        m=min(l,key=lambda m:m[2][1]);tap(m[0],m[1]);time.sleep(2);say('frame',prefs('wallFrame'));time.sleep(25);shot('frame_live')
+        def do():
+            a,b,c,d=m[2];time.sleep(3);tap(a+(c-a)*.6,b+(d-b)*.72);time.sleep(4);slow(1,2200);time.sleep(4);slow(-1,900);time.sleep(3)
+        reel('framefilm',30,do);swipe(1);shot('frame_page2');swipe(-1)
+    say('frame now',prefs('wallFrame'),'still',prefs('wallStill'))
 def report():
     a=sh('dumpsys dropbox --print data_app_anr');i=a.find('"main"');say('no pulse:',prefs('noPulse'));say('--- main thread at the ANR:',a[i:i+5200] if i>=0 else 'none')
     say('last error noted by the app:',prefs('lastError'));say(sh(f'dumpsys meminfo {P} | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | head'));l=open('shots/full.txt',errors='replace').read();open('shots/logcat.txt','w').write('\n'.join(x for x in l.split('\n') if re.search('freez|froze|ANR|Madison|danish|RemoteViews|AppWidget|appwidget|BroadcastQueue|FATAL',x))[-400000:]);say('\n'.join(x[6:230] for x in l.split('\n') if re.search('/Madison|^\\S+ \\S+ W/Madison|ANR in com.danish|FATAL|freezing.*(danish|webview)|unfroz|Keep',x))[-9000:]);say('crashes:',l.count('FATAL EXCEPTION'),'ANR:',l.count('ANR in '))

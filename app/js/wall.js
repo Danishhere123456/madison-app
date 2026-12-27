@@ -1,0 +1,20 @@
+// The live wallpaper: the simulation itself, running behind the icons and widgets. The page is as wide as two home screens, and Android slides it while you swipe.
+(()=>{const $=s=>document.querySelector(s),stage=$('#stage'),tip=$('#tip');readAll();
+const cfg=()=>JSON.parse(Droid.call('wall')||'{}');let C=cfg(),d=Math.min(2,Math.max(1,devicePixelRatio||1)),off=0,shownInk='',lastPull=wx?wx.at:0;
+// half: every other beat of the screen, 30 pictures a second, is plenty behind icons; while you touch the water it runs at full speed
+const PH={size:()=>[stage.clientWidth,stage.clientHeight,d],pano:!!C.pano,left:C.left||undefined,clear:C.clear||undefined,low:true,fresh:true,half:true};
+const cv=$('#cv');view=makeMadison(cv,()=>({sky:[[113,176,223],[175,216,236],[236,242,230]],hill:[128,177,130],px:0,moon:false,r:32,x:200,y:80}),load,()=>{stage.classList.add('on');look();Droid.call('up')},()=>[],PH);cv.after(view.lake,view.cvF,view.cv2);if(C.round)stage.style.borderRadius=C.round+'px';if(C.clearBg)document.documentElement.style.background=document.body.style.background='transparent';
+if(wx)view.set({wx:skyFrom(wx)});view.flowers(doneToday());PH.fresh=false;view.pan(0);showPrayers();
+// Android colours its own buttons and labels after the wallpaper, so tell it what the sky looks like now
+function look(){const k=view.ink(),s=view.sky5?view.sky5():null,v=k+(wx?Math.round(wx.t):'')+(s||'');if(k&&v!==shownInk){shownInk=v;Droid.call('look',k,JSON.stringify(s||[]),wx?Math.round(wx.t):-999)}}
+const refresh=()=>{lastPull=Date.now();pull().then(()=>{shownInk='';look();sync()})};
+function sync(){const was={...(F.done[today_()]||{})};readAll();if(wx)view.set({wx:skyFrom(wx)});view.flowers(doneToday());const now=F.done[today_()]||{},l=Object.keys(now);PH.lx=C.pano?.27+.46*off:.5;for(const p of l)if(!was[p])view.lantern(p,l.length===5);showPrayers();look()}
+window.__sync=sync;window.__refresh=refresh;window.__off=v=>{off=v};window.__wake=()=>{sync();if(Date.now()-lastPull>=3e5)refresh()};
+setInterval(()=>{if(document.hidden)return;showPrayers();look();if(Date.now()-lastPull>=3e5)refresh()},5000);
+// ---- touch. The finger also belongs to the home screen, so a drag only moves water; a tap shakes, drops, or says what it is ----
+let press=null,tap_=null,tipT=0,busy=0;const at=(x,y)=>{const z=view.scale();return[x*z,y*z]},wide=()=>{PH.half=false;clearTimeout(busy);busy=setTimeout(()=>PH.half=true,3500)};
+window.__t=(k,x,y)=>{const p=at(x,y);if(k==='d'){press=[x,y,performance.now(),0,view.onLake(p[1])];tap_=null;if(press[4]){wide();view.hold(...p)}}else if(!press)return;else if(k==='m'){press[3]=Math.max(press[3],Math.hypot(x-press[0],y-press[1]));if(press[4]){wide();view.stir(...p)}}else{if(k==='u'&&press[3]<12&&performance.now()-press[2]<450)tap_=[press[0],press[1],performance.now()];if(press[4]){view.letgo();view.away()}press=null}};
+window.__tap=(x,y)=>{if(x==null){if(!tap_||performance.now()-tap_[2]>4000)return;[x,y]=tap_}tap_=null;const p=at(x,y);wide();tip.hidden=true;clearTimeout(tipT);const g=view.take(...p);if(!g&&view.onLake(p[1])){for(const q of[p,[p[0]+22,p[1]+4],[p[0]-18,p[1]+7]])view.tap(...q);return}const w=view.release();if(!w||w.pray!=null)return;const f=w.id==='sun'||w.id==='moon'?skyTip(w.id):WHO[w.id];if(!f)return;const z=1/view.scale();tip.firstElementChild.textContent=f[0];tip.lastElementChild.textContent=f[1];tip.hidden=false;const b=tip.getBoundingClientRect(),S=C.screen||innerWidth,pg=C.pano&&!C.band?Math.round(x/S-.5)*S:0,m=b.width/2+12;tip.style.left=Math.max(pg+m,Math.min(Math.min(innerWidth,pg+(C.band?innerWidth:S))-m,w.x*z))+'px';let y1=w.y*z-10;if(y1-b.height<8)y1=Math.min(innerHeight-8,w.y*z+b.height+66);tip.style.top=y1+'px';tipT=setTimeout(()=>tip.hidden=true,6000)};
+// ---- a phone that cannot keep up gets a slightly softer picture, for good ----
+let soft=0;setInterval(()=>{if(document.hidden)return;const l=+(cv.dataset.madPace||'0').split(',')[0];soft=l>=2?soft+1:0;if(soft>=2&&d>1.1){soft=0;d=Math.max(1.1,d-.35);console.log('Madison: softer picture, '+d.toFixed(2))}},6000);
+window.__wall={view,PH,sync};})();

@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Madison, live</title><style>
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format('woff2');font-weight:100 900}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2350;-webkit-user-select:none;user-select:none}
+#stage{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .7s;contain:strict}#stage.on{opacity:1}
+.madison-view{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}.mad-lake{left:0;width:100%;height:auto;overflow:hidden}.mad-lake>canvas{display:block;width:100%;height:100%}
+#tip{position:absolute;transform:translate(-50%,-100%);max-width:min(300px,82vw);box-sizing:border-box;padding:10px 15px 11px;border-radius:18px;background:rgba(20,26,68,.74);color:#fff;font:500 13.5px/1.36 Inter,system-ui,sans-serif;border:1px solid rgba(255,255,255,.16);transition:opacity .3s}#tip[hidden]{display:none}#tip b{display:block;font-weight:650;font-size:14.5px}
+</style></head><body><div id="stage"><canvas id="cv" class="madison-view"></canvas></div><div id="tip" hidden><b></b><span></span></div><script src="wall.js"></script></body></html>
