@@ -179,21 +179,16 @@ def stress():
 def onwall():return 'com.danish.madison' in sh("dumpsys wallpaper | grep -iE 'mWallpaperComponent|mCurrentWallpaper|component' | head -5")
 def notes():return re.findall(r'NotificationRecord\(\S+: pkg=com.danish.madison \S+ id=(\d+)',sh('dumpsys notification'))
 def sticky():
-    """The 15 minute alert: swipe it, wipe everything, restart nothing; it must come back until Prayed is pressed."""
+    """The 15 minute alert: swipe it, wait past the end, press Prayed. By place, because its running countdown never lets the screen be read as text."""
     t=int(time.time()*1000);d=sh('date +%Y-%m-%d').strip();w,h=WH
-    say(sh(f'am broadcast -n {P}/.Pray -a at --es what soon --ei i 1 --es day {d} --el from {t-9000000} --el to {t+840000}'));time.sleep(3);say('there',notes());sh('cmd statusbar expand-notifications');time.sleep(3);shot('note')
-    for k in range(3):
-        n=find('Dhuhr ends|stays here');say('found',n and (n['text'],n['bounds']))
-        if n:m=mid(n);sh(f'input swipe {int(w*.25)} {m[1]} {int(w*.98)} {m[1]} 180');time.sleep(2.5);say('after a swipe',notes());shot(f'note_swiped_{k}')
-    n=find('^clear all$')
-    if n:m=mid(n);tap(m[0],m[1]);time.sleep(3);say('after clear all',notes());sh('cmd statusbar expand-notifications');time.sleep(2)
-    say(sh(f'am broadcast -n {P}/.Pray -a at --es what end --ei i 1 --es day {d} --el from {t-9000000} --el to {t-1000}'));time.sleep(2)
-    n=find('^prayed$')
-    if not n:
-        q=find('Dhuhr e');q and sh(f'input swipe {w//2} {mid(q)[1]} {w//2} {mid(q)[1]+300} 300');time.sleep(2);n=find('^prayed$')
-    shot('note_open')
-    if n:m=mid(n);tap(m[0],m[1]);time.sleep(4)
-    say('after Prayed',notes(),(prefs('done') or '')[-160:],'left',prefs('stay'));shot('note_gone');sh('cmd statusbar collapse');say('error',prefs('lastError'))
+    def go(what,to):say(what,sh(f'am broadcast -n {P}/.Pray -a at --es what {what} --ei i 1 --es day {d} --el from {t-9000000} --el to {to}').strip()[-30:])
+    home();go('soon',int(time.time()*1000)+45000);time.sleep(3);sh('cmd statusbar expand-notifications');time.sleep(3);shot('note')
+    for k in range(2):sh(f'input swipe {int(w*.25)} {int(h*.285)} {int(w*.98)} {int(h*.285)} 160');time.sleep(3);say('after a swipe',notes());shot(f'note_swiped_{k}')
+    time.sleep(max(0,t/1000+75-time.time()));go('end',t+45000);time.sleep(3);shot('note_ended')
+    for y in(.345,.375,.36):
+        tap(w*.215,h*y);time.sleep(4);say('after Prayed at',y,notes())
+        if '21' not in notes():break
+    say('done',(prefs('done') or '')[-160:],'left',prefs('stay'));shot('note_gone');sh('cmd statusbar collapse');say('error',prefs('lastError'))
 def loopfilm():
     """The picture widgets by themselves, without the wallpaper: does the lake keep moving?"""
     where('pill');shot('loop_left');time.sleep(20)
@@ -232,15 +227,14 @@ def glass():
     home();shot('glass_before');l=[mid(n)[2] for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',l);wtouch();shot('glass_after')
 def frame():
     """The live picture only inside the widget."""
-    sh(f'am start -n {P}/.Main');time.sleep(6);say('settings',settings());hit('^In the widget$') or (time.sleep(4),say('again',settings()),hit('In the widget'));time.sleep(4);shot('frame_settings');home();time.sleep(25);shot('frame_waiting')
-    where('pill') or where('say');shot('frame_hint')
-    l=[mid(n) for n in ui() if n['resource-id'].endswith(':id/root')];say('roots',l)
-    if l:
-        m=min(l,key=lambda m:m[2][1]);tap(m[0],m[1]);time.sleep(2);say('frame',prefs('wallFrame'));time.sleep(25);shot('frame_live')
-        def do():
-            a,b,c,d=m[2];time.sleep(3);tap(a+(c-a)*.6,b+(d-b)*.72);time.sleep(4);slow(1,2200);time.sleep(4);slow(-1,900);time.sleep(3)
-        reel('framefilm',30,do);swipe(1);shot('frame_page2');swipe(-1)
-    say('frame now',prefs('wallFrame'),'still',prefs('wallStill'))
+    sh(f'am start -n {P}/.Main');time.sleep(6);say('settings',settings())
+    for k in range(3):
+        hit('In the widget');time.sleep(5)
+        if prefs('wallMode')=='frame':break
+    say('mode',prefs('wallMode'));shot('frame_settings');home();time.sleep(20);swipe(1);time.sleep(3);shot('frame_hint');w,h=WH
+    tap(w*.5,h*.27);time.sleep(4);say('frame',prefs('wallFrame'));time.sleep(25);shot('frame_live')
+    def do():time.sleep(3);tap(w*.6,h*.27);time.sleep(4);slow(1,2200);time.sleep(4);slow(-1,900);time.sleep(3)
+    reel('framefilm',30,do);swipe(1);shot('frame_page2');swipe(-1);say('frame now',prefs('wallFrame'),'still',prefs('wallStill'))
 def report():
     a=sh('dumpsys dropbox --print data_app_anr');i=a.find('"main"');say('no pulse:',prefs('noPulse'));say('--- main thread at the ANR:',a[i:i+5200] if i>=0 else 'none')
     say('last error noted by the app:',prefs('lastError'));say(sh(f'dumpsys meminfo {P} | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | head'));l=open('shots/full.txt',errors='replace').read();open('shots/logcat.txt','w').write('\n'.join(x for x in l.split('\n') if re.search('freez|froze|ANR|Madison|danish|RemoteViews|AppWidget|appwidget|BroadcastQueue|FATAL',x))[-400000:]);say('\n'.join(x[6:230] for x in l.split('\n') if re.search('/Madison|^\\S+ \\S+ W/Madison|ANR in com.danish|FATAL|freezing.*(danish|webview)|unfroz|Keep',x))[-9000:]);say('crashes:',l.count('FATAL EXCEPTION'),'ANR:',l.count('ANR in '))
