@@ -108,17 +108,15 @@ def wtouch():
         z=[n for n in ui() if n['resource-id'].endswith(':id/shut')]
         if z:q=mid(z[0]);tap(q[0],q[1]);time.sleep(2);shot('widget_five_shut')
 def words():
-    """Two quick taps, then a picture every few seconds until the words have come and gone."""
-    home();r=None
-    for i in range(4):
+    """Two quick taps on a building in each half, then a picture now and again until the words have come and gone."""
+    home();done=0
+    for page in range(5):
         l=ui();g=[mid(n)[2] for n in l if n['resource-id'].endswith(':id/root')];p=[mid(n)[2] for n in l if n['resource-id'].endswith(':id/day')]
-        if g:break
+        if g and done<2:
+            a,b,c,d=min(g,key=lambda q:q[1]);w,h=c-a,d-b;own=any(a<=k[0]<=c and b<=k[1]<=d for k in p);x,y=(.63,.47) if own else (.235,.45);X,Y=int(a+w*x),int(b+h*y);say('half',[a,b,c,d],'clocks',own,'at',X,Y);sh(f'input tap {X} {Y}; sleep 0.4; input tap {X} {Y}')
+            for i in range(9):time.sleep(2);shot(f'words_{done}_{i}')
+            done+=1
         swipe(1)
-    say('roots',g,'with clocks',p)
-    for n,q in enumerate(g[:2]):
-        a,b,c,d=q;w,h=c-a,d-b;own=any(q[0]<=k[0]<=q[2] and q[1]<=k[1]<=q[3] for k in p);x,y=(.24,.45) if not own else (.70,.52);X,Y=int(a+w*x),int(b+h*y);t0=time.time();sh(f'input tap {X} {Y}; input tap {X} {Y}');say('taps took',round(time.time()-t0,1))
-        for i in range(8):time.sleep(1.5);shot(f'words_{n}_{i}')
-        time.sleep(5)
 def oom(n):say(n,' / '.join(' '.join(x.split())[:110] for x in sh('dumpsys activity oom | grep -iE "danish|webview:sand"').split('\n') if x.strip()))
 def film():
     """Two taps on the Capitol on the right-hand page, then one on the pavilion, all on film."""
