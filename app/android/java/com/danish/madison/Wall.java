@@ -75,12 +75,12 @@ public class Wall extends WallpaperService {
   final class En extends Engine {
     VirtualDisplay display; Presentation win; FrameLayout root, box; Eyes web; int W, H; boolean seen; Rect frame; float at; private long since;
     /** off and step: what the home screen says. pos: the page where the finger has taken us, p the one it settled on. */
-    float off, step, pos; int p; private boolean heard, moving, away; private int gest, mute, net; private float dx, dy, from; private long wide, high; private ValueAnimator glide; private VelocityTracker pace; private BroadcastReceiver keys;
+    float off, step, pos; int p; private boolean heard, moving, away; private int gest, mute, net, hops; private boolean homed; private float dx, dy, from; private long wide, high; private ValueAnimator glide; private VelocityTracker pace; private BroadcastReceiver keys;
     private final Runnable late = new Runnable() { public void run() { settle(); } }, cover = new Runnable() { public void run() { if (moving && Widgets.has(Wall.this)) hide(true); } };
 
     @Override public void onCreate(SurfaceHolder h) { super.onCreate(h); setTouchEventsEnabled(true); setOffsetNotificationsEnabled(true); ALL.add(this); if (isPreview()) return; p = Store.p(Wall.this).getInt("wallP", 0); pos = p;
       // pressing Home while already there goes back to the first page
-      keys = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if ("homekey".equals(i.getStringExtra("reason")) && seen && SystemClock.uptimeMillis() - since > 600 && blind(c) && !deaf(c)) go(Math.round(at)); } };
+      keys = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if ("homekey".equals(i.getStringExtra("reason")) && seen && SystemClock.uptimeMillis() - since > 600 && blind(c) && !deaf(c)) { homed = true; hops = 0; go(homePage()); } } };
       try { IntentFilter f = new IntentFilter("android.intent.action.CLOSE_SYSTEM_DIALOGS"); if (android.os.Build.VERSION.SDK_INT >= 33) Context.class.getMethod("registerReceiver", BroadcastReceiver.class, IntentFilter.class, int.class).invoke(Wall.this, keys, f, 2); else registerReceiver(keys, f); } catch (Exception e) { keys = null; }
     }
     @Override public void onSurfaceChanged(SurfaceHolder h, int format, int w, int hh) {
@@ -127,10 +127,17 @@ public class Wall extends WallpaperService {
     /** Everything is at rest again. */
     private void settle() {
       moving = false; Web.MAIN.removeCallbacks(cover); if (frame == null) return; boolean m = mine(); place(); if (m != !away) { away = !m; if (web != null) web.run("window.__rest&&__rest(" + away + ")"); }
-      if (m) Web.MAIN.postDelayed(new Runnable() { public void run() { if (!moving && mine()) Widgets.still(Wall.this, false); } }, 90); else Widgets.still(Wall.this, true);
+      if (m) lift(); else Widgets.still(Wall.this, true);
     }
+    /** The still may go, but only once the live picture has truly reached the screen again, or there would be a blink. */
+    private void lift() {
+      if (!Widgets.has(Wall.this)) return; final Runnable up = new Runnable() { boolean did; public void run() { if (did) return; did = true; if (!moving && mine()) Widgets.still(Wall.this, false); } };
+      try { android.view.ViewTreeObserver o = root.getViewTreeObserver(); android.view.ViewTreeObserver.class.getMethod("registerFrameCommitCallback", Runnable.class).invoke(o, new Runnable() { int n; public void run() { final Runnable me = this; Web.MAIN.post(new Runnable() { public void run() { if (++n < 2) try { android.view.ViewTreeObserver.class.getMethod("registerFrameCommitCallback", Runnable.class).invoke(root.getViewTreeObserver(), me); root.invalidate(); web.w.invalidate(); } catch (Exception e) { up.run(); } else Web.MAIN.postDelayed(up, 60); } }); } }); root.invalidate(); web.w.invalidate(); Web.MAIN.postDelayed(up, 1600); } catch (Exception e) { Web.MAIN.postDelayed(up, 160); }
+    }
+    /** Where the Home button leads: learned from the first touch of the widget after it was pressed. Until then, to the page of the widget. */
+    private int homePage() { return Store.p(Wall.this).getInt("wallHome", Math.round(at)); }
     /** The widget was touched: this is its page, whatever we thought. */
-    void here() { int k = Math.round(at); if (glide != null) glide.cancel(); if (p != k || Math.abs(pos - k) > .01f) { p = k; pos = k; Store.p(Wall.this).edit().putInt("wallP", p).apply(); } settle(); }
+    void here() { int k = Math.round(at); if (homed) { homed = false; Store.p(Wall.this).edit().putInt("wallHome", k - hops).apply(); } if (glide != null) glide.cancel(); if (p != k || Math.abs(pos - k) > .01f) { p = k; pos = k; Store.p(Wall.this).edit().putInt("wallP", p).apply(); } settle(); }
     /** Slide to a page. The one before the first is the feed some phones keep there. */
     void go(int k) { k = Math.max(Store.p(Wall.this).getBoolean("noFeed", false) ? 0 : -1, Math.min(pages() - 1, k)); if (k != p) { p = k; Store.p(Wall.this).edit().putInt("wallP", p).apply(); }
       if (glide != null) glide.cancel(); if (Math.abs(k - pos) < .0005f) { pos = k; settle(); return; } leave(); final int to = k; glide = ValueAnimator.ofFloat(pos, to); glide.setDuration(330); glide.setInterpolator(new DecelerateInterpolator(1.7f));
@@ -152,7 +159,7 @@ public class Wall extends WallpaperService {
       super.onTouchEvent(e); if (web == null || web.w == null) return; Context c = Wall.this; int a = e.getActionMasked(); float x = e.getX(), y = e.getY(), slop = 10 * getResources().getDisplayMetrics().density; long n = SystemClock.uptimeMillis(); felt = true; if (deaf(c)) { learn("blind"); settle(); } boolean own = blind(c);
       if (a == MotionEvent.ACTION_DOWN) { dx = x; dy = y; gest = 0; if (own && glide != null) glide.cancel(); from = pos; if (pace != null) pace.recycle(); pace = VelocityTracker.obtain(); pace.addMovement(e); send("d", x, y); }
       else if (a == MotionEvent.ACTION_MOVE) {
-        if (pace != null) pace.addMovement(e); if (gest == 0 && Math.hypot(x - dx, y - dy) > slop) { gest = Math.abs(x - dx) > Math.abs(y - dy) ? 1 : 2; if (gest == 1) { dx = x; dy = y; if (own && n > high) leave(); } }
+        if (pace != null) pace.addMovement(e); if (gest == 0 && Math.hypot(x - dx, y - dy) > slop) { gest = Math.abs(x - dx) > Math.abs(y - dy) ? 1 : 2; if (gest == 1) { dx += Math.signum(x - dx) * Math.min(slop, Math.abs(x - dx)); if (own && n > high) leave(); } }
         if (gest == 1) { wide = n; if (own && n > high) { pos = from - (x - dx) / W; place(); } }
       } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
         boolean up = a == MotionEvent.ACTION_UP; send(up && gest == 0 ? "u" : "c", x, y); float v = 0; if (pace != null) { pace.addMovement(e); pace.computeCurrentVelocity(1000); v = pace.getXVelocity() / getResources().getDisplayMetrics().density; pace.recycle(); pace = null; } float go = x - dx;
@@ -160,7 +167,7 @@ public class Wall extends WallpaperService {
         if (gest == 1 && n <= high) high = n + 4000;
         else if (gest == 1) {
           wide = n; int by = !up ? 0 : Math.abs(go) > W * .4f && v * go >= -200 * Math.abs(go) || Math.abs(v) > 400 && v * go > 0 && Math.abs(go) > slop ? go < 0 ? 1 : -1 : 0; final float was = off;
-          if (own) go(p + by);
+          if (own) { int was_ = p; go(p + by); hops += p - was_; }
           else if (by != 0) { final int b = by; // it was a real swipe and the home screen kept quiet
             Web.MAIN.postDelayed(new Runnable() { public void run() { if (web == null || Math.abs(off - was) > .002f || "told".equals(Store.get(Wall.this, "wallPages"))) return; net += b; mute |= b > 0 ? 1 : 2; if (mute != 3) return; /* at the last page a swipe onward changes nothing, so only silence in both directions counts */ learn("blind"); int k = Math.max(-1, Math.min(pages() - 1, Math.round(at) + net)); pos = p = k - b; go(k); } }, 420); }
         } else if (own && gest != 1) go(p);

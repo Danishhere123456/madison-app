@@ -97,7 +97,7 @@ final class Widgets {
     if (r == null || !Wall.framed(c)) return false; Class<?> k = kind(c, id); if (glass(c, k) == 0 && k != home(c)) return false; int page = Math.round(Wall.page()); JSONObject o = Store.obj(c, "wallFrame"); String who = k.getSimpleName();
     if (who.equals(o.optString("for")) && Math.abs(o.optInt("x") - r.left) < 6 && Math.abs(o.optInt("y") - r.top) < 6 && Math.abs(o.optInt("w") - r.width()) < 6 && Math.abs(o.optInt("h") - r.height()) < 6 && (o.optInt("page") == page || Wall.blind(c))) return false;
     if (Wall.blind(c) && who.equals(o.optString("for")) && o.has("page") && Math.abs(o.optInt("w") - r.width()) < 6) page = o.optInt("page");
-    try { Store.set(c, "wallFrame", new JSONObject().put("for", who).put("x", r.left).put("y", r.top).put("w", r.width()).put("h", r.height()).put("page", page).toString()); } catch (Exception e) { return false; } still = null; shown = false; Wall.again(); glass(c); return true;
+    try { Store.set(c, "wallFrame", new JSONObject().put("for", who).put("x", r.left).put("y", r.top).put("w", r.width()).put("h", r.height()).put("page", page).toString()); if (!who.equals(o.optString("for")) || o.optInt("page") != page) Store.p(c).edit().remove("wallHome").apply(); } catch (Exception e) { return false; } still = null; shown = false; Wall.again(); glass(c); return true;
   }
 
   /** Does any widget show a painted picture, and not the live one? Only those need the painter. */
