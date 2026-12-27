@@ -58,50 +58,59 @@ final class Widgets {
     return new float[] {s, day, s * .36f, low, left, 26 + day * 1.2f + s * 1.17f + low * 1.2f + down, a, b, down, brief, 26 + day * 1.2f + s * 1.17f + low * 1.2f + down + (tall(w, h, pano) ? 43 : 14)};
   }
 
-  // ---- over the live wallpaper ----
-  static final Class<?>[] VIEWS = {ViewWidget.class, LongWidget.class, LeftWidget.class};
-  /** The widget the live picture belongs in, when it does not fill the whole screen: the one it already sits in, else the first there is. */
-  static Class<?> home(Context c) { String who = Store.obj(c, "wallFrame").optString("for"); for (Class<?> k : VIEWS) if (k.getSimpleName().equals(who) && ids(c, k).length > 0) return k; for (Class<?> k : VIEWS) if (ids(c, k).length > 0) return k; return ViewWidget.class; }
-  /** 0: this widget paints its own picture. 1: it is clear, and the live wallpaper shows through. 2: it still has to be touched once, so that the live picture knows where it is. */
-  static int glass(Context c, Class<?> k) { if (k == TaskWidget.class || k == RightWidget.class || k == DayWidget.class) return 1; /* these paint themselves, over whatever wallpaper there is */ if (!Wall.live(c)) return 0; if (!Wall.framed(c)) return 1; if (k != home(c)) return 0; return Store.obj(c, "wallFrame").optString("for").equals(k.getSimpleName()) ? 1 : 2; }
-  static Class<?> kind(Context c, int id) { for (Class<?> k : new Class<?>[] {ViewWidget.class, LongWidget.class, LeftWidget.class, RightWidget.class, TaskWidget.class, DayWidget.class}) for (int i : ids(c, k)) if (i == id) return k; return ViewWidget.class; }
-  /** Bring the clear ones up to date. They need no painting, so this is quick. */
-  static void glass(Context c) {
-    boolean live = Wall.live(c); spare(c); if (!live && ids(c, TaskWidget.class).length == 0) return; AppWidgetManager m = AppWidgetManager.getInstance(c); boolean dark = "dark".equals(Store.get(c, "wallInk")), other = false; JSONObject o = new JSONObject(); try { o.put("temps", new JSONArray(Store.get(c, "wallTemps"))); } catch (Exception e) { /* without */ }
-    for (Class<?> k : new Class<?>[] {ViewWidget.class, LongWidget.class, LeftWidget.class, TaskWidget.class}) { if (!live && k != TaskWidget.class) continue; int g = glass(c, k); int[] l = ids(c, k); if (g != 1) { other |= l.length > 0; continue; } for (int id : l) try {
-      boolean pano = false, tasks = k == TaskWidget.class; int[] s = size(c, id, 344, tasks ? 260 : 172); RemoteViews v = tasks ? tasks(c, id, s[1]) : view(c, id, s[0], s[1], dark, pano, false, o);
-      boolean mine = !tasks && still != null && Wall.framed(c); if (mine) v.setImageViewBitmap(R.id.base, still); v.setViewVisibility(R.id.base, mine && shown ? View.VISIBLE : View.GONE); v.removeAllViews(R.id.box); if (!tasks) { v.setViewVisibility(R.id.say, View.GONE); v.removeAllViews(R.id.fx); v.removeAllViews(R.id.zones); RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); z.setViewPadding(R.id.pad, 0, 0, 0, 0); z.setOnClickPendingIntent(R.id.hit, find(c, id)); v.addView(R.id.zones, z); }
-      if (tasks) { int p = (int) (3 * density(c)); v.setViewPadding(R.id.keep, p, p, p, p); } m.updateAppWidget(id, v); seen.add(id); if (tasks) m.notifyAppWidgetViewDataChanged(id, R.id.list);
-    } catch (Exception e) { Store.note(c, "a clear widget", e); } }
-    if (other && System.currentTimeMillis() - lastPaint > Tick.PAINT) paint(c, false, null);
+  // ---- the live picture ----
+  static final Class<?>[] VIEWS = {LongWidget.class, ViewWidget.class, LeftWidget.class}; private static final Object FILM = new Object();
+  /** The widget the film plays in: the one it already plays in, else the first there is. 0: there is none. */
+  static int main(Context c) { int was = Store.p(c).getInt("filmId", 0), first = 0; for (Class<?> k : VIEWS) for (int id : ids(c, k)) { if (id == was) return id; if (first == 0) first = id; } if (first != 0) Store.p(c).edit().putInt("filmId", first).apply(); return first; }
+  /** That widget and its size in pixels, or null. */
+  static int[] stage(Context c) {
+    int id = main(c); if (id == 0) return null; int[] s = size(c, id, 344, kind(c, id) == LongWidget.class ? 400 : 172); float d = density(c); int w = Math.round(s[0] * d), h = Math.round(s[1] * d); JSONObject o = Store.obj(c, "filmBox");
+    if (o.optInt("id") == id && Math.abs(o.optInt("w") - w) < w * .12f && Math.abs(o.optInt("h") - h) < h * .12f) { w = o.optInt("w"); h = o.optInt("h"); } return new int[] {id, w, h};
   }
-  // ---- the still that travels with the pages ----
-  private static Bitmap still; private static boolean shown;
-  static boolean has(Context c) { return still != null; }
-  /** Lay it over the live picture, or lift it off again. */
-  static void still(Context c, boolean on) { if (still == null || on == shown) return; shown = on; put(c, null); }
-  /** A fresh one. */
-  static void keep(Context c, Bitmap b) { still = b; put(c, b); }
-  private static void put(Context c, Bitmap b) {
-    try { AppWidgetManager m = AppWidgetManager.getInstance(c); boolean dark = "dark".equals(Store.get(c, "wallInk")); Class<?> k = home(c); if (glass(c, k) != 1 || !Wall.framed(c)) return;
-      for (int id : ids(c, k)) { int[] s = size(c, id, 344, 172); RemoteViews v = new RemoteViews(c.getPackageName(), layout(s[0], s[1], dark)); if (b != null) v.setImageViewBitmap(R.id.base, b); v.setViewVisibility(R.id.base, shown ? View.VISIBLE : View.GONE); m.partiallyUpdateAppWidget(id, v); } } catch (Exception e) { Store.note(c, "the still", e); }
+  /** What the widget really measures, learned from a touch: then every point of the picture is a point of the screen. */
+  static void exact(Context c, int id, android.graphics.Rect r) { JSONObject o = Store.obj(c, "filmBox"); if (o.optInt("id") == id && Math.abs(o.optInt("w") - r.width()) < 2 && Math.abs(o.optInt("h") - r.height()) < 2) return; try { Store.set(c, "filmBox", new JSONObject().put("id", id).put("w", r.width()).put("h", r.height()).toString()); } catch (Exception e) { return; } Web.MAIN.postDelayed(new Runnable() { public void run() { Wall.fit(); } }, 5200); }
+  static Class<?> kind(Context c, int id) { for (Class<?> k : new Class<?>[] {ViewWidget.class, LongWidget.class, LeftWidget.class, RightWidget.class, TaskWidget.class, DayWidget.class}) for (int i : ids(c, k)) if (i == id) return k; return ViewWidget.class; }
+  /** Does this widget do without the painter? The lists and the schedule draw themselves; the view does when the live scene plays in it, or behind the whole screen. */
+  static boolean clear(Context c, int id) { Class<?> k = kind(c, id); if (k == TaskWidget.class || k == RightWidget.class || k == DayWidget.class) return true; if (!Wall.live(c)) return false; return !Wall.framed(c) || id == main(c) && (still != null || kept(c).exists()); }
+  private static java.io.File kept(Context c) { return new java.io.File(c.getFilesDir(), "film.jpg"); }
+  private static Bitmap still; private static final java.util.Map<Integer, Integer> lay = new java.util.HashMap<Integer, Integer>();
+  /** The next picture of the film. False if this widget is gone. */
+  static boolean film(Context c, int id, Bitmap b) {
+    synchronized (FILM) {
+      if (still == null || !lay.containsKey(id)) { if (id != main(c)) return false; still = b; lay.remove(id); glass(c); return lay.containsKey(id); }
+      still = b; RemoteViews v = new RemoteViews(c.getPackageName(), lay.get(id)); v.setImageViewBitmap(R.id.base, b); Beat.with(v); AppWidgetManager.getInstance(c).partiallyUpdateAppWidget(id, v); return true;
+    }
+  }
+  /** Keep the last picture for the time when nothing plays. */
+  static void keep(Context c, Bitmap b) throws Exception { java.io.File t = new java.io.File(c.getFilesDir(), "film.tmp"); java.io.FileOutputStream o = new java.io.FileOutputStream(t); synchronized (FILM) { b.compress(Bitmap.CompressFormat.JPEG, 90, o); } o.close(); t.renameTo(kept(c)); }
+  /** Bring the live ones and the task list up to date. They need no painting, so this is quick. */
+  static void glass(Context c) {
+    synchronized (FILM) {
+      boolean live = Wall.live(c), fr = Wall.framed(c); spare(c); AppWidgetManager m = AppWidgetManager.getInstance(c); boolean dark = "dark".equals(Store.get(c, "wallInk")), other = false; JSONObject o = new JSONObject(); try { o.put("temps", new JSONArray(Store.get(c, "wallTemps"))); } catch (Exception e) { /* without */ }
+      for (Class<?> k : new Class<?>[] {LongWidget.class, ViewWidget.class, LeftWidget.class, TaskWidget.class}) for (int id : ids(c, k)) try {
+        boolean tasks = k == TaskWidget.class; if (!tasks && !live) continue; if (!clear(c, id)) { other = true; continue; }
+        int[] s = size(c, id, 344, tasks ? 260 : 172); RemoteViews v = tasks ? tasks(c, id, s[1]) : view(c, id, s[0], s[1], dark, false, false, o); v.removeAllViews(R.id.box);
+        if (tasks) { v.setViewVisibility(R.id.base, View.GONE); int p = (int) (3 * density(c)); v.setViewPadding(R.id.keep, p, p, p, p); }
+        else { if (fr && still == null) { Bitmap b = android.graphics.BitmapFactory.decodeFile(kept(c).getPath()); if (b != null) still = Engine.round(b, round(c)); } boolean pic = fr && still != null; if (pic) v.setImageViewBitmap(R.id.base, still); v.setViewVisibility(R.id.base, pic ? View.VISIBLE : View.GONE); v.setViewVisibility(R.id.say, View.GONE); v.removeAllViews(R.id.fx); v.removeAllViews(R.id.zones); feel(c, v, id); }
+        m.updateAppWidget(id, v); if (!tasks) lay.put(id, layout(s[0], s[1], dark)); seen.add(id); if (tasks) m.notifyAppWidgetViewDataChanged(id, R.id.list);
+      } catch (Exception e) { Store.note(c, "a live widget", e); }
+      if (other && System.currentTimeMillis() - lastPaint > Tick.PAINT) paint(c, false, null);
+    }
   }
   static int layout(int w, int h, boolean dark) { boolean t = tall(w, h, false); return t ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l; }
   /** The right half of the old two-page view: the city lives on one page now. */
   private static void spare(Context c) { try { for (int id : ids(c, RightWidget.class)) { RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.spare); v.setOnClickPendingIntent(R.id.root, open(c, false)); AppWidgetManager.getInstance(c).updateAppWidget(id, v); } } catch (Exception e) { Store.note(c, "the right half", e); } }
-
-  /** A touch anywhere on a clear widget. Android adds where on the screen the widget is, which is why this one may be filled in. */
-  static PendingIntent find(Context c, int id) { return PendingIntent.getBroadcast(c, 0, new Intent(c, Act.class).setAction("glass").setData(Uri.parse("madison://glass/" + id)).putExtra("w", id), PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? 1 << 25 : 0)); }
-  /** Where the widget is now: remember it, and move the live picture there. True if anything changed. */
-  static boolean here(Context c, int id, android.graphics.Rect r) {
-    if (r == null || !Wall.framed(c)) return false; Class<?> k = kind(c, id); if (glass(c, k) == 0 && k != home(c)) return false; int page = Math.round(Wall.page()); JSONObject o = Store.obj(c, "wallFrame"); String who = k.getSimpleName();
-    if (who.equals(o.optString("for")) && Math.abs(o.optInt("x") - r.left) < 6 && Math.abs(o.optInt("y") - r.top) < 6 && Math.abs(o.optInt("w") - r.width()) < 6 && Math.abs(o.optInt("h") - r.height()) < 6 && (o.optInt("page") == page || Wall.blind(c))) return false;
-    if (Wall.blind(c) && who.equals(o.optString("for")) && o.has("page") && Math.abs(o.optInt("w") - r.width()) < 6) page = o.optInt("page");
-    try { Store.set(c, "wallFrame", new JSONObject().put("for", who).put("x", r.left).put("y", r.top).put("w", r.width()).put("h", r.height()).put("page", page).toString()); if (!who.equals(o.optString("for")) || o.optInt("page") != page) Store.p(c).edit().remove("wallHome").apply(); } catch (Exception e) { return false; } still = null; shown = false; Wall.again(); glass(c); return true;
+  /** A touch anywhere on the live picture. Android adds where on the screen the widget is, and the scene feels the finger itself. Where it cannot, the picture is laid out in squares instead. */
+  private static void feel(Context c, RemoteViews v, int id) {
+    if (!Store.p(c).getBoolean("deaf", false)) { RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); z.setViewPadding(R.id.pad, 0, 0, 0, 0); z.setOnClickPendingIntent(R.id.hit, find(c, id, -1, -1, 0)); v.addView(R.id.zones, z); return; }
+    int[] q = stage(c); if (q == null) return; int nx = 7, ny = 6; for (int i = 0; i < nx; i++) for (int j = 0; j < ny; j++) { RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); z.setViewPadding(R.id.pad, q[1] * i / nx, q[2] * j / ny, q[1] - q[1] * (i + 1) / nx, q[2] - q[2] * (j + 1) / ny); z.setOnClickPendingIntent(R.id.hit, find(c, id, (i + .5f) / nx, (j + .5f) / ny, 1 + i * ny + j)); v.addView(R.id.zones, z); }
   }
+  private static PendingIntent find(Context c, int id, float x, float y, int n) { return PendingIntent.getBroadcast(c, 0, new Intent(c, Act.class).setAction("glass").setData(Uri.parse("madison://glass/" + id + "/" + n)).putExtra("w", id).putExtra("gx", x).putExtra("gy", y), PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? 1 << 25 : 0)); }
+  /** Once a minute while the home screen is in sight: what the clock changes. */
+  static void minute(Context c) { overlays(c); DayWidget.all(c); }
 
   /** Does any widget show a painted picture, and not the live one? Only those need the painter. */
-  static boolean painted(Context c) { for (Class<?> k : VIEWS) if (ids(c, k).length > 0 && glass(c, k) != 1) return true; return false; }
+  static boolean painted(Context c) { for (Class<?> k : VIEWS) for (int id : ids(c, k)) if (!clear(c, id)) return true; return false; }
 
   // ---- asking for pictures ----
   static Engine.Job job(Context c, String kind, int[] widgets, int w, int h, boolean pano) {
@@ -114,10 +123,9 @@ final class Widgets {
   }
   static List<Engine.Job> jobs(Context c) {
     List<Engine.Job> l = new ArrayList<Engine.Job>();
-    if (glass(c, ViewWidget.class) != 1) for (int id : ids(c, ViewWidget.class)) { int[] s = size(c, id, 344, 172); l.add(job(c, "view", new int[] {id}, s[0], s[1], false)); }
-    if (glass(c, LongWidget.class) != 1) for (int id : ids(c, LongWidget.class)) { int[] s = size(c, id, 344, 400); l.add(job(c, "view", new int[] {id}, s[0], s[1], false)); }
-    if (glass(c, LeftWidget.class) != 1) for (int id : ids(c, LeftWidget.class)) { int[] s = size(c, id, 344, 172); l.add(job(c, "view", new int[] {id}, s[0], s[1], false)); }
-    if (glass(c, TaskWidget.class) != 1) for (int id : ids(c, TaskWidget.class)) { int[] s = size(c, id, 344, 260); l.add(job(c, "tasks", new int[] {id}, s[0], s[1], false)); }
+    for (int id : ids(c, ViewWidget.class)) if (!clear(c, id)) { int[] s = size(c, id, 344, 172); l.add(job(c, "view", new int[] {id}, s[0], s[1], false)); }
+    for (int id : ids(c, LongWidget.class)) if (!clear(c, id)) { int[] s = size(c, id, 344, 400); l.add(job(c, "view", new int[] {id}, s[0], s[1], false)); }
+    for (int id : ids(c, LeftWidget.class)) if (!clear(c, id)) { int[] s = size(c, id, 344, 172); l.add(job(c, "view", new int[] {id}, s[0], s[1], false)); }
     return l;
   }
   /** Paint them all again. fresh: ask the weather, the sky and the prayer times again first. */
@@ -147,13 +155,12 @@ final class Widgets {
     AppWidgetManager m = AppWidgetManager.getInstance(c); List<Bitmap> pics; synchronized (j) { pics = new ArrayList<Bitmap>(act ? j.act : j.loop); } if (pics.isEmpty()) return;
     JSONObject out = new JSONObject(); String key = "out" + j.kind + j.pano; try { if (j.out != null) { out = new JSONObject(j.out); String keep = new JSONObject().put("ink", out.optString("ink")).put("parts", out.opt("parts")).put("temps", out.opt("temps")).toString(); Store.set(c, key, keep); Store.set(c, key + j.w + "x" + j.h, keep); } else { out = Store.obj(c, key + j.w + "x" + j.h); if (!out.has("ink")) out = Store.obj(c, key); } } catch (Exception e) { Store.note(c, "reading the picture's notes", e); }
     boolean dark = "dark".equals(out.optString("ink"));
-    if (j.widgets.length > 0 && glass(c, kind(c, j.widgets[0])) == 1) { glass(c); return; } // the live wallpaper came in the meantime
+    if (j.widgets.length > 0 && clear(c, j.widgets[0])) { glass(c); return; } // the live scene came in the meantime
     for (int id : j.widgets) {
       boolean rt = j.pano && right(c, id); int page = j.pano ? (j.w - j.gap) / 2 : j.w; List<Bitmap> l = pics;
       if (j.pano) { l = new ArrayList<Bitmap>(); for (Bitmap b : pics) { int w = Math.round(b.getWidth() * (float) page / j.w); l.add(Engine.cut(b, rt ? b.getWidth() - w : 0, w, rt, round(c) / density(c) * w / page)); } }
       RemoteViews v = "tasks".equals(j.kind) ? tasks(c, id, j.h) : view(c, id, page, j.h, dark, j.pano, rt, out); pictures(c, v, l, act); if (!act && !"tasks".equals(j.kind)) moving(c, v, j, rt, page, tall(page, j.h, j.pano), out.optJSONObject("air"));
       if (!"tasks".equals(j.kind)) { try { zones(c, v, id, page, j.h, rt ? page + j.gap : 0, out.optJSONObject("parts")); } catch (Exception e) { Store.note(c, "touch areas", e); } JSONArray say = act ? null : out.optJSONArray("say"); if (say != null && j.x >= 0 && (!j.pano || rt == j.x > .5f)) bubble(c, v, id, say, rt); }
-      if (glass(c, kind(c, id)) == 2) { v.setTextViewText(R.id.say, "Tap once, and the city comes to life right here"); v.setViewVisibility(R.id.say, View.VISIBLE); if (!rt) v.setViewVisibility(R.id.pill, View.GONE); }
       m.updateAppWidget(id, v); seen.add(id); if ("tasks".equals(j.kind)) m.notifyAppWidgetViewDataChanged(id, R.id.list);
     }
   }
@@ -183,8 +190,16 @@ final class Widgets {
     JSONArray q = out.optJSONArray("temps"); boolean warm = q != null && q.length() > 2; v.setViewVisibility(R.id.wx, warm ? View.VISIBLE : View.GONE); v.setViewPadding(R.id.clocks, 0, warm ? Math.round(f_[8] * density(c)) : 0, 0, 0);
     if (warm) { v.setTextViewText(R.id.tf, q.optString(0)); v.setTextViewText(R.id.tc, q.optString(1)); v.setTextViewText(R.id.tl, f_[9] > 0 ? q.optString(2).replace("Feels like", "Feels") : q.optString(2)); size(v, f_[6], R.id.tf, R.id.tc); size(v, f_[7], R.id.tl); }
     String city = Store.obj(c, "madSet").optString("city", "Lahore"), f = "'" + city + ",' EEEE"; v.setCharSequence(R.id.n2, "setFormat12Hour", f); v.setCharSequence(R.id.n2, "setFormat24Hour", f);
-    PendingIntent open = open(c, false); v.setOnClickPendingIntent(R.id.head, open); v.setOnClickPendingIntent(R.id.clocks, open); return v;
+    soon(c, v, id, dark, true); PendingIntent open = open(c, false); v.setOnClickPendingIntent(R.id.head, open); v.setOnClickPendingIntent(R.id.clocks, open); return v;
   }
+  private static final java.util.Map<Integer, String> drawn = new java.util.HashMap<Integer, String>();
+  /** What the weather is about to do: a small moving symbol, its name and the time that is left. Nothing at all when nothing is coming. */
+  private static void soon(Context c, RemoteViews v, int id, boolean dark, boolean anew) {
+    Soon n = Soon.next(c, System.currentTimeMillis()); v.setViewVisibility(R.id.soon, n == null ? View.GONE : View.VISIBLE); if (n == null) return; String k = n.k + dark; v.setTextViewText(R.id.sname, n.brief()); v.setTextViewText(R.id.sin, n.in(System.currentTimeMillis())); v.setContentDescription(R.id.soon, n.n + " " + n.in(System.currentTimeMillis())); v.setOnClickPendingIntent(R.id.soon, act(c, "soon", id, 0, null));
+    if (anew || !k.equals(drawn.get(id))) { v.removeAllViews(R.id.spic); v.addView(R.id.spic, new RemoteViews(c.getPackageName(), Soon.pic(n.k, dark))); drawn.put(id, k); }
+  }
+  /** Tapped: the whole sentence, for a few seconds. */
+  static void tellSoon(final Context c, final int id) { Soon n = Soon.next(c, System.currentTimeMillis()); if (n == null) return; int[] s = size(c, id, 344, 172); RemoteViews v = new RemoteViews(c.getPackageName(), lay.containsKey(id) ? lay.get(id) : layout(s[0], s[1], "dark".equals(Store.obj(c, "outviewfalse").optString("ink")))); JSONArray a = new JSONArray(); a.put(n.n + " " + n.in(System.currentTimeMillis())); a.put(n.say); bubble(c, v, id, a, false); if (!Store.p(c).getBoolean("open" + id, false) && !Store.prayers(c).isEmpty()) v.setViewVisibility(R.id.pill, View.VISIBLE); AppWidgetManager.getInstance(c).partiallyUpdateAppWidget(id, v); }
   /** The prayer label and, when it is open, the five to tick. */
   private static void size(RemoteViews v, float dp, int... ids) { for (int i : ids) v.setTextViewTextSize(i, android.util.TypedValue.COMPLEX_UNIT_DIP, dp); }
   private static void over(Context c, RemoteViews v, int id, int w, int h, boolean pano, boolean dark) {
@@ -200,7 +215,7 @@ final class Widgets {
   static void overlays(Context c) {
     try {
       AppWidgetManager m = AppWidgetManager.getInstance(c); 
-      for (Class<?> k : VIEWS) { boolean pano = false; for (int id : ids(c, k)) { boolean clear = glass(c, k) == 1; JSONObject o = Store.obj(c, "outview" + pano); if (!clear && !o.has("ink")) continue; boolean dark = "dark".equals(clear ? Store.get(c, "wallInk") : o.optString("ink")); int[] s = size(c, id, 344, 172); boolean tall = tall(s[0], s[1], pano); RemoteViews v = new RemoteViews(c.getPackageName(), pano ? dark ? R.layout.view_left_d : R.layout.view_left_l : tall ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l); over(c, v, id, s[0], s[1], pano, dark); m.partiallyUpdateAppWidget(id, v); } }
+      for (Class<?> k : VIEWS) { boolean pano = false; for (int id : ids(c, k)) { boolean clear = clear(c, id); JSONObject o = Store.obj(c, "outview" + pano); if (!clear && !o.has("ink")) continue; boolean dark = "dark".equals(clear ? Store.get(c, "wallInk") : o.optString("ink")); int[] s = size(c, id, 344, 172); boolean tall = tall(s[0], s[1], pano); RemoteViews v = new RemoteViews(c.getPackageName(), pano ? dark ? R.layout.view_left_d : R.layout.view_left_l : tall ? dark ? R.layout.view_tall_d : R.layout.view_tall_l : dark ? R.layout.view_wide_d : R.layout.view_wide_l); if (lay.containsKey(id) && clear) { v = new RemoteViews(c.getPackageName(), lay.get(id)); dark = lay.get(id) == R.layout.view_tall_d || lay.get(id) == R.layout.view_wide_d; } over(c, v, id, s[0], s[1], pano, dark); soon(c, v, id, dark, false); m.partiallyUpdateAppWidget(id, v); } }
     } catch (Exception e) { Store.note(c, "prayer label", e); }
   }
   private static void bubble(final Context c, RemoteViews v, final int id, JSONArray say, final boolean rt) {
@@ -209,7 +224,7 @@ final class Widgets {
   }
   /** Where to touch: the sky, the water and the land in squares, and over them each building, bird and thing on the shore. */
   private static void zones(Context c, RemoteViews v, int id, int w, int h, int off, JSONObject o) throws Exception {
-    v.removeAllViews(R.id.zones); if (glass(c, kind(c, id)) == 2) { RemoteViews z = new RemoteViews(c.getPackageName(), R.layout.zone); z.setViewPadding(R.id.pad, 0, 0, 0, 0); z.setOnClickPendingIntent(R.id.hit, find(c, id)); v.addView(R.id.zones, z); return; } if (o == null) return; double wy = o.optDouble("wy", h * .6), land = o.optDouble("land", h * .8); int n = 0; double[][] rows = {{0, wy / 3}, {wy / 3, wy * 2 / 3}, {wy * 2 / 3, wy}, {land, h}}; // the lake is left alone: a touch does not move the water here
+    v.removeAllViews(R.id.zones); if (o == null) return; double wy = o.optDouble("wy", h * .6), land = o.optDouble("land", h * .8); int n = 0; double[][] rows = {{0, wy / 3}, {wy / 3, wy * 2 / 3}, {wy * 2 / 3, wy}, {land, h}}; // the lake is left alone: a touch does not move the water here
     for (double[] r : rows) if (r[1] - r[0] > 2) for (int i = 0; i < 6; i++) n = zone(c, v, id, n, w, h, i * w / 6.0, r[0], w / 6.0, r[1] - r[0]);
     JSONArray a = o.optJSONArray("parts"); for (int i = 0; a != null && i < a.length() && n < 78; i++) { JSONArray p = a.getJSONArray(i); double x = p.getDouble(1) - off, y = p.getDouble(2), pw = p.getDouble(3), ph = p.getDouble(4); if (x + pw / 2 < 0 || x + pw / 2 > w || y + ph / 2 > h) continue; n = zone(c, v, id, n, w, h, x, y, pw, ph); }
   }

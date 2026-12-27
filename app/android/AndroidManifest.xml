@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.danish.madison" android:versionCode="5" android:versionName="2.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.danish.madison" android:versionCode="6" android:versionName="2.3">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -25,6 +25,7 @@
     <receiver android:name=".RightWidget" android:exported="true" android:label="Madison"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_right"/></receiver>
     <receiver android:name=".TaskWidget" android:exported="true" android:label="Madison tasks"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_tasks"/></receiver>
     <receiver android:name=".DayWidget" android:exported="true" android:label="Today's schedule"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><intent-filter><action android:name="android.intent.action.PROVIDER_CHANGED"/><data android:scheme="content" android:host="com.android.calendar"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_day"/></receiver>
+    <provider android:name=".Beat" android:authorities="com.danish.madison.beat" android:exported="true"/>
     <receiver android:name=".Pray" android:exported="false"/>
     <receiver android:name=".Act" android:exported="false"/>
     <receiver android:name=".Tick" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter></receiver>

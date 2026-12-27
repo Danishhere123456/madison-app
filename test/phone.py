@@ -244,9 +244,35 @@ def quiet():
         if n=='1':break
     home();time.sleep(4)
 def hushed():
-    """The same, set before the app has ever run."""
+    """Told before the app has ever run: play in the widget, and write down how fast."""
     d=f'/data/data/{P}/shared_prefs';u=sh(f'stat -c %u /data/data/{P}').strip()
-    sh(f"mkdir -p {d}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"testQuiet\" value=\"true\" /><string name=\"wallPages\">blind</string><string name=\"wallMode\">frame</string><int name=\"wallN\" value=\"3\" /></map>' > {d}/m.xml; chown -R {u}:{u} {d}; chmod 771 {d}; chmod 660 {d}/m.xml; restorecon -R {d}");say('quiet file:',sh(f'ls -laZ {d}; cat {d}/m.xml'))
+    sh(f"mkdir -p {d}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"test\" value=\"true\" /><string name=\"wallMode\">frame</string></map>' > {d}/m.xml; chown -R {u}:{u} {d}; chmod 771 {d}; chmod 660 {d}/m.xml; restorecon -R {d}");say('prepared:',sh(f'cat {d}/m.xml'))
+def films(t):say(t,'\n   '.join(x[31:] for x in sh('logcat -d -s Madison | grep -E "film" | tail -6').split('\n')))
+LAU=lambda:sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME').strip().split('\n')[-1].split('/')[0]
+def jank(t,do):
+    l=LAU();sh(f'dumpsys gfxinfo {l} reset');do();q=sh(f'dumpsys gfxinfo {l}');say(t,l,' / '.join(re.findall(r'(Total frames rendered: \d+|Janky frames: \d+ \([\d.]+%\)|50th percentile: \d+ms|90th percentile: \d+ms)',q)[:4]))
+def filmed():
+    """The scene inside the widget: does it move, does it stay on its page, does it feel a finger?"""
+    say('mode',prefs('wallMode'),'widget',num('filmId'),prefs('filmBox'));home();swipe(1);time.sleep(25);w,h=WH;shot('film_a');time.sleep(2);shot('film_b');films('left alone');used('film running',8)
+    say('sizes',sh('dumpsys appwidget | grep -E "danish|min_size|sizes|appWidgetM" | head -20'))
+    tap(w*.7,h*.33);time.sleep(1.3);shot('film_tap');time.sleep(6);films('after a tap');say('box',prefs('filmBox'),'deaf',num('deaf'));time.sleep(8)
+    jank('swipes',lambda:reel('pages',36,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(-1,1500),time.sleep(3),slow(1,250),time.sleep(3),slow(-1,250),time.sleep(3),slow(-1,250),time.sleep(3),slow(1,250),time.sleep(3))));shot('film_back')
+    swipe(1);time.sleep(1);shot('film_next_page');swipe(-1);swipe(-1);time.sleep(1);shot('film_first_page');sh('input keyevent 3');time.sleep(2);shot('film_home_key')
+    sh('am start -a android.settings.SETTINGS');time.sleep(6);used('behind another app',10);sh('input keyevent 3');time.sleep(3);swipe(1);time.sleep(4);shot('film_after_app');films('at the end');say('error',prefs('lastError'))
+def coming():
+    """The forecast as it is, then one of each kind put in by hand."""
+    say('soon',prefs('soon'));say('day',prefs('dayWx'));home();swipe(1);time.sleep(2);shot('soon_real');t=int(time.time()*1000)
+    for k,n,mn in(('blizzard','Snowstorm',185),('storm','Thunderstorm',25),('rain','Rain',63)):
+        v='{\\"at\\":%d,\\"l\\":[{\\"k\\":\\"%s\\",\\"n\\":\\"%s\\",\\"at\\":%d,\\"to\\":%d,\\"hard\\":true,\\"say\\":\\"From 8 pm to 2 am, about 12 cm (5 in), 80%% likely.\\"}]}'%(t,k,n,t+mn*60000,t+(mn+300)*60000)
+        say(sh(f'am broadcast -n {P}/.Act -a testset --es k soon --es v "{v}"').strip()[-40:]);time.sleep(3);shot('soon_'+k)
+    l=[n for n in ui() if n['resource-id'].endswith(':id/soon')];say('symbol',[n['bounds'] for n in l])
+    if l:m=mid(l[0]);tap(m[0],m[1]);time.sleep(1.2);shot('soon_said')
+def over():
+    """A prayer that ends by itself: its alert must survive a swipe while it is on, and be gone when the time is over."""
+    d=sh('date +%Y-%m-%d').strip();w,h=WH;t=int(time.time()*1000);say('before',notes())
+    sh(f'am broadcast -n {P}/.Pray -a at --es what start --ei i 1 --es day {d} --el from {t-1000} --el to {t+42000}');time.sleep(4);say('begun',notes());sh('cmd statusbar expand-notifications');time.sleep(3);shot('over_alert')
+    l=[n for n in ui() if 'Dhuhr' in n['text']];y=mid(l[0])[1] if l else h*.285;sh(f'input swipe {int(w*.2)} {int(y)} {int(w*.98)} {int(y)} 160');time.sleep(3);say('after a swipe',notes());shot('over_swiped')
+    time.sleep(max(0,t/1000+46-time.time()));say('4 s after the end',notes(),prefs('stay'));shot('over_gone');sh('cmd statusbar collapse')
 def where_(t):say(t,'pages',prefs('wallPages'),'mode',prefs('wallMode'),'move',prefs('wallMove'))
 def blindfull():
     home();where_('before');shot('blind_0');swipe(1);time.sleep(1.5);shot('blind_1');where_('after one swipe');swipe(-1);time.sleep(1.5);shot('blind_2');swipe(1);time.sleep(1.5);shot('blind_3')
