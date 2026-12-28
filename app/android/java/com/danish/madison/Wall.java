@@ -70,7 +70,7 @@ public class Wall extends WallpaperService {
     VirtualDisplay display; Presentation win; FrameLayout root; Eyes web; Film film; int W, H; boolean seen; float tx, ty; long tAt; private float dx, dy; private boolean slides, locked;
     Context me() { return Wall.this; }
     /** On the lock screen there is no widget to play in, so the film waits until the phone is open. */
-    private final Runnable guard = new Runnable() { public void run() { Web.MAIN.removeCallbacks(this); if (!seen || film == null) return; boolean l = false; try { l = ((android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked(); } catch (Exception e) { /* then it is open */ } if (l != locked) { locked = l; film.hold(slides || locked); } Web.MAIN.postDelayed(this, locked ? 300 : 2500); } };
+    private final Runnable guard = new Runnable() { public void run() { Web.MAIN.removeCallbacks(this); if (!seen || film == null) return; boolean l = false; try { l = ((android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked(); } catch (Exception e) { /* then it is open */ } if (l != locked) { locked = l; film.doze(l); } Web.MAIN.postDelayed(this, locked ? 300 : 2500); } };
     private final Runnable rest = new Runnable() { public void run() { slides = false; if (film != null) film.hold(locked); } }, minute = new Runnable() { public void run() { Web.MAIN.removeCallbacks(this); if (!seen || isPreview()) return; Widgets.minute(Wall.this); Web.MAIN.postDelayed(this, 60050 - System.currentTimeMillis() % 60000); } };
 
     @Override public void onCreate(SurfaceHolder h) { super.onCreate(h); setTouchEventsEnabled(true); setOffsetNotificationsEnabled(false); ALL.add(this); }
@@ -135,6 +135,8 @@ public class Wall extends WallpaperService {
       }
       void tap(float x, float y) { float q = getResources().getDisplayMetrics().density; web.run("window.__tap&&__tap(" + x * w / q + "," + y * h / q + ")"); }
       void hold(boolean on_) { hold = on_; if (web != null) web.run("window.__rest&&__rest(" + on_ + ")"); }
+      /** Behind the lock screen everything stands still, page and all. */
+      void doze(boolean on_) { hold(on_ || slides); if (web == null || web.w == null) return; if (on_) web.w.onPause(); else { web.w.onResume(); web.w.resumeTimers(); web.run("window.__near&&__near()"); } }
       void wake() { asleep = false; hold = false; last = 0; since = 0; }
       /** Out of sight. The last picture is kept, so that the widget has one even after the phone was switched off. */
       void sleep() { asleep = true; if (web != null && web.w != null) web.w.onPause(); on.postDelayed(new Runnable() { public void run() { if (!ready || over_) return; try { Widgets.keep(Wall.this, pic); } catch (Throwable e) { Store.note(Wall.this, "keeping the picture", e); } } }, 250); }

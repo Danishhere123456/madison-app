@@ -264,7 +264,7 @@ def dayw():
     i,r=findw('back');say('schedule on page',i,r);time.sleep(3);shot('day_a');time.sleep(4);shot('day_b');jank('schedule in sight',lambda:time.sleep(6));used('schedule in sight',6);reel('day',10,lambda:time.sleep(8));say('error',prefs('lastError'))
 def lock():
     """The film waits behind the lock screen and goes on when the phone is open."""
-    sh('locksettings set-disabled false');home();swipe(1);time.sleep(3);used('home screen',6);sh('input keyevent 26');time.sleep(3);sh('input keyevent 26');time.sleep(4);say('locked?',sh('dumpsys window | grep -iE "mDreamingLockscreen|isKeyguardShowing|showing=" | head -4'));used('lock screen',6);shot('locked');sh('wm dismiss-keyguard');time.sleep(3);used('open again',6);shot('unlocked');films('after unlocking')
+    sh('locksettings set-disabled false');home();swipe(1);time.sleep(3);used('home screen',6);sh('input keyevent 26');time.sleep(3);sh('input keyevent 26');time.sleep(4);say('locked?',sh('dumpsys window | grep -iE "mDreamingLockscreen|isKeyguardShowing|showing=" | head -4'));used('lock screen',6);shot('locked');sh('wm dismiss-keyguard');time.sleep(3);used('open again',6);shot('unlocked');time.sleep(3);shot('unlocked_b');films('after unlocking')
 def coming():
     """The forecast as it is, then one of each kind put in by hand."""
     say('soon',prefs('soon'));say('day',prefs('dayWx'));home();swipe(1);time.sleep(2);shot('soon_real');t=int(time.time()*1000)
