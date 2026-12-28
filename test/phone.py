@@ -278,6 +278,9 @@ def noplace():
     """The phone is in Lahore when the app starts for the first time."""
     for k in('ACCESS_COARSE_LOCATION','ACCESS_BACKGROUND_LOCATION'):sh(f'pm revoke {P} android.permission.{k}')
     sh('settings put secure location_mode 3; settings put global auto_time_zone 0; cmd alarm set-timezone Asia/Karachi');say('zone',sh('getprop persist.sys.timezone').strip());geo(31.55,74.34,3)
+def chicago():
+    """The phone is in Chicago, with the widgets already out: name without a weekday, schedule without a note."""
+    sh('cmd alarm set-timezone America/Chicago');geo(41.88,-87.63,3);sh(f'am start -n {P}/.Main');geo(41.88,-87.63,20);places_('Chicago');home();swipe(1);time.sleep(6);shot('widget_chi')
 def askloc():
     n=[x for x in ui() if x['text']];say('asked:',[x['text'] for x in n][:8]);shot('ask_place');l=[x for x in n if re.search('While using',x['text'])]
     if l:m=mid(l[0]);tap(m[0],m[1])
