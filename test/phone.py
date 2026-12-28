@@ -255,7 +255,7 @@ def filmed():
     """The scene inside the widget: does it move, does it stay on its page, does it feel a finger?"""
     say('mode',prefs('wallMode'),'widget',num('filmId'),prefs('filmBox'));home();swipe(1);time.sleep(25);w,h=WH;shot('film_a');time.sleep(2);shot('film_b');films('left alone');used('film running',8)
     say('sizes',sh('dumpsys appwidget | grep -E "danish|min_size|sizes|appWidgetM" | head -20'))
-    tap(w*.7,h*.33);time.sleep(1.3);shot('film_tap');time.sleep(6);films('after a tap');say('box',prefs('filmBox'),'deaf',num('deaf'));time.sleep(8)
+    tap(w*.74,h*.41);time.sleep(2.5);shot('film_tap');say(sh('logcat -d -s Madison | grep touched | tail -3'));time.sleep(6);films('after a tap');say('box',prefs('filmBox'),'deaf',num('deaf'));time.sleep(8)
     jank('swipes',lambda:reel('pages',36,lambda:(time.sleep(2),slow(1,1500),time.sleep(3),slow(-1,1500),time.sleep(3),slow(1,250),time.sleep(3),slow(-1,250),time.sleep(3),slow(-1,250),time.sleep(3),slow(1,250),time.sleep(3))));shot('film_back')
     swipe(1);time.sleep(1);shot('film_next_page');swipe(-1);swipe(-1);time.sleep(1);shot('film_first_page');sh('input keyevent 3');time.sleep(2);shot('film_home_key')
     sh('am start -a android.settings.SETTINGS');time.sleep(6);used('behind another app',10);sh('input keyevent 3');time.sleep(3);swipe(1);time.sleep(4);shot('film_after_app');films('at the end');say('error',prefs('lastError'))

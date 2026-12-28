@@ -47,9 +47,12 @@ def node(n,show,parent,hello):
     if n.tag=='ImageView':
         if i=='greet':return f'<div style="{s}font:{float(g("layout_height")[:-2])*.88}px/{g("layout_height")[:-2]}px Greet;color:{hello[1]};text-shadow:0 .6px 5px {hello[2]};white-space:nowrap">{hello[0]}</div>'
         if i=='base':return f'<img src="http://localhost:8131/app/{hello[3]}" style="{s}">'
+        if not g('src'):return ''
         return f'<div style="{s}">{img(g("src").split("/")[-1])}</div>'
+    if i=='spic':
+        import sys;sys.path.insert(0,'/home/claude/madison/app/android');import wxicons as WI;return f'<div style="{s}">{WI.svg(TX["spic"],TX["smode"],1500)}</div>'
     if n.tag=='FrameLayout' and len(n)==1 and n[0].get(A+'id','').endswith('/pill'):s+=f"height:{dp(n[0].get(A+'layout_height'))};width:260px;"
-    if n.tag=='LinearLayout':s+='display:flex;'+('flex-direction:column;' if g('orientation')=='vertical' else 'align-items:baseline;' if g('baselineAligned') else 'align-items:center;' if 'center' in g('gravity') else 'align-items:flex-start;')+('align-items:center;justify-content:center;' if g('gravity')=='center' else '')
+    if n.tag=='LinearLayout':s+='display:flex;'+('flex-direction:column;' if g('orientation')=='vertical' else 'align-items:baseline;' if g('baselineAligned') else 'align-items:center;' if 'center' in g('gravity') else 'align-items:flex-start;')+('align-items:flex-end;' if g('gravity')=='end' and g('orientation')=='vertical' else 'align-items:center;justify-content:center;' if g('gravity')=='center' else '')
     else:s+='position:relative;' if par!='FrameLayout' else ''
     return f'<div style="{s}">'+''.join(node(c,show,n.tag,hello) for c in n)+'</div>'
 def page(l,W,H,pic,hello,ink,glow,show=()):return f'<div style="position:relative;width:{W}px;height:{H}px;border-radius:26px;overflow:hidden">'+node(E.parse(R+f'layout/{l}.xml').getroot(),show,'FrameLayout',(hello,ink,glow,pic))+'</div>'

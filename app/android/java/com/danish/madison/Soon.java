@@ -14,7 +14,7 @@ final class Soon {
       JSONObject o = Store.obj(c, "soon"); if (t - o.optLong("at") > 8 * HOUR) return null; JSONArray a = o.optJSONArray("l"); Soon first = null; if (a == null) return null;
       for (int i = 0; i < a.length(); i++) {
         JSONObject q = a.getJSONObject(i); Soon s = new Soon(); s.k = q.getString("k"); s.n = q.optString("n"); s.say = q.optString("say"); s.at = q.getLong("at"); s.to = q.optLong("to"); s.hard = q.optBoolean("hard"); s.urgent = q.optBoolean("urgent");
-        if (s.urgent && s.to > t) return s; if (s.urgent || s.at <= t + 30000 || s.at - t > (s.hard ? 24 : 12) * HOUR) continue; if (first == null) { first = s; if (s.hard) return s; } else if (s.hard && s.at - first.at <= 6 * HOUR) return s;
+        if (s.urgent && s.to > t) return s; if (s.urgent || s.at <= t + 30000 || s.at - t > (s.hard ? 24 : 12) * HOUR) continue; if (first == null) { first = s; if (s.hard) return s; } else if (s.hard && s.at - first.at <= 2 * HOUR) return s;
       }
       return first;
     } catch (Exception e) { Store.note(c, "what is coming", e); return null; }

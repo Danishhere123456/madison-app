@@ -56,7 +56,7 @@ public class Wall extends WallpaperService {
   /** The widget was touched. r: where on the screen it is; gx, gy: which part was hit, where the finger itself cannot be felt. */
   static void touched(Context c, int id, Rect r, float gx, float gy) {
     for (En e : ALL) if (!e.isPreview() && e.film != null && e.film.id == id) {
-      boolean felt = SystemClock.uptimeMillis() - e.tAt < 1600; if (r != null && gx < 0) { if (r.width() > 60 && felt && r.contains((int) e.tx, (int) e.ty)) { e.film.tap((e.tx - r.left) / r.width(), (e.ty - r.top) / r.height()); Widgets.exact(c, id, r); } else if (!felt && !Store.p(c).getBoolean("deaf", false)) { Store.p(c).edit().putBoolean("deaf", true).apply(); Widgets.glass(c); } }
+      long ago = SystemClock.uptimeMillis() - e.tAt; boolean felt = ago < 2500; if (Store.p(c).getBoolean("test", false)) android.util.Log.i("Madison", "film: touched, " + r + " finger " + e.tx + "," + e.ty + " " + ago + " ms ago"); if (r != null && gx < 0) { if (r.width() > 60 && felt && r.contains((int) e.tx, (int) e.ty)) { e.film.tap((e.tx - r.left) / r.width(), (e.ty - r.top) / r.height()); Widgets.exact(c, id, r); } else if (!felt && !Store.p(c).getBoolean("deaf", false)) { Store.p(c).edit().putBoolean("deaf", true).apply(); Widgets.glass(c); } }
       else if (gx >= 0) e.film.tap(gx, gy); }
   }
 
