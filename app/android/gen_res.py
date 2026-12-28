@@ -21,7 +21,7 @@ for k,(ink,sub,sh,glass,line,panel,on,oi) in INK.items():
     def T(tag,i,size,col,fam,more=''):return f'<{tag} android:id="@+id/{i}" {WC} android:textSize="{size}dp" android:textColor="{col}" android:fontFamily="{fam}" {S} {more}/>'
     def block(i,big,sm,lb,tz,extra=''):
         top=T('TextClock',f't{i}',big,ink,'sans-serif-light',F('h:mm')+' '+tz)+T('TextClock',f'a{i}',sm,sub,MED,F('a')+' android:layout_marginStart="3dp" '+tz)
-        up='android:layout_marginTop="%ddp"'%(-2 if big<40 else 1);low=T('TextView','n1',lb,sub,MED,'android:text="Madison" '+up) if i==1 else T('TextClock','n2',lb,sub,MED,F("'Lahore,' EEEE")+' '+up+' '+tz)
+        up='android:layout_marginTop="%ddp"'%(-2 if big<40 else 1);low=T('TextView','n1',lb,sub,MED,'android:text="Madison" android:maxWidth="112dp" android:ellipsize="end" '+up) if i==1 else T('TextClock','n2',lb,sub,MED,F("'Lahore,' EEEE")+' '+up+' '+tz)
         return f'<LinearLayout {WC} android:orientation="vertical" {extra}><LinearLayout {WC} android:orientation="horizontal" android:baselineAligned="true">{top}</LinearLayout>{low}</LinearLayout>'
     def pill(h,fs,m):
         im=f'<ImageView android:id="@+id/em" android:layout_width="{h-8}dp" android:layout_height="{h-8}dp" android:src="@drawable/em_isha"/>'

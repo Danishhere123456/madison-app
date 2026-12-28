@@ -266,7 +266,14 @@ def lock():
     """The film waits behind the lock screen and goes on when the phone is open."""
     sh('locksettings set-disabled false');home();swipe(1);time.sleep(3);used('home screen',6);sh('input keyevent 26');time.sleep(3);sh('input keyevent 26');time.sleep(4);say('locked?',sh('dumpsys window | grep -iE "mDreamingLockscreen|isKeyguardShowing|showing=" | head -4'));used('lock screen',6);shot('locked');sh('wm dismiss-keyguard');time.sleep(3);used('open again',6);shot('unlocked');time.sleep(3);shot('unlocked_b');films('after unlocking')
 def geo(lat,lng,secs=1):
-    for _ in range(secs):adb('emu','geo','fix',str(lng),str(lat));time.sleep(1)
+    global MOCK
+    try:MOCK
+    except NameError:
+        MOCK=1;say('test place:',sh('appops set com.android.shell android:mock_location allow; appops set 0 android:mock_location allow; cmd location set-location-enabled true; cmd location providers add-test-provider network; cmd location providers set-test-provider-enabled network true; dumpsys location | grep -iE "provider|enabled" | head -12'))
+    for i in range(secs):
+        o=adb('emu','geo','fix',str(lng),str(lat)).decode();q=sh(f'cmd location providers set-test-provider-location network --location {lat},{lng} --accuracy 900')
+        if i==0:say('geo',o.strip(),q.strip()[:120])
+        time.sleep(1)
 def noplace():
     """The first start asks where the phone is, once."""
     for k in('ACCESS_COARSE_LOCATION','ACCESS_BACKGROUND_LOCATION'):sh(f'pm revoke {P} android.permission.{k}')
@@ -276,11 +283,11 @@ def askloc():
     if l:m=mid(l[0]);tap(m[0],m[1])
     geo(43.07,-89.40,25);places_('after yes')
 def places_(t):
-    pl=prefs('plan');say(t,'| place',prefs('place'),'| planAt',prefs('planAt'),'| by',re.findall('"by":"([^"]*)"',str(prefs('madPray'))),'| rule',re.findall('"rule":(\\[[^\\]]*\\])',str(prefs('madPray'))),'| weather',str(prefs('madisonWx'))[:60]);say('   plan',str(pl)[:420]);say('   alerts',notes(),re.findall(r'android.t(?:itle|ext)=String \(([^)]*)\)',sh('dumpsys notification --noredact | grep -A60 "pkg=com.danish.madison" | grep -E "android.title=|android.text="'))[:8])
+    pl=prefs('plan');say(t,'| place',prefs('place'),'| planAt',prefs('planAt'),'| by',re.findall('"by":"([^"]*)"',str(prefs('madPray'))),'| rule',re.findall('"rule":(\\[[^\\]]*\\])',str(prefs('madPray'))),'| weather',str(prefs('madisonWx'))[:60]);say('   clocks',[x['text'] for x in ui() if x['text'] and not x['text'].startswith('Set')][:14]);say('   plan',str(pl)[:220]);say('   alerts',notes(),re.findall(r'android.t(?:itle|ext)=String \(([^)]*)\)',sh('dumpsys notification --noredact | grep -A60 "pkg=com.danish.madison" | grep -E "android.title=|android.text="'))[:8])
 def travel():
     """To Lahore and back to Chicago: the prayers move, the picture and the weather stay."""
-    home();swipe(1);time.sleep(3);shot('at_madison');sh('cmd alarm set-timezone Asia/Karachi');geo(31.55,74.34,8);say('zone',sh('getprop persist.sys.timezone').strip());places_('landed, app closed')
-    sh(f'am start -n {P}/.Main');geo(31.55,74.34,40);places_('app opened in Lahore');shot('app_lahore');sh(f'am start -n {P}/.Main -a settings');time.sleep(5);l=[]
+    home();swipe(1);time.sleep(3);shot('at_madison');sh('cmd alarm set-timezone Asia/Karachi');geo(31.55,74.34,8);shot('landed');say('zone',sh('getprop persist.sys.timezone').strip());places_('landed, app closed')
+    sh(f'am start -n {P}/.Main');geo(31.55,74.34,40);places_('app opened in Lahore');shot('app_lahore');say(sh('logcat -d -s Madison | grep -i place | tail -6'));sh(f'am start -n {P}/.Main -a settings');time.sleep(5);l=[]
     for _ in range(9):
         l=[x for x in ui() if x['text']=='Prayer times']
         if l and mid(l[0])[1]<WH[1]*.62:break
@@ -288,7 +295,7 @@ def travel():
     shot('set_lahore');home();swipe(1);time.sleep(6);shot('widget_lahore');say('widget says',[x['text'] for x in ui() if re.search('until|at ',x['text'])])
     m=[x for x in ui() if x['resource-id'].endswith(':id/pill')]
     if m:q=mid(m[0]);tap(q[0]-60,q[1]);time.sleep(3);shot('five_lahore')
-    sh('cmd alarm set-timezone America/Chicago');sh(f'am start -n {P}/.Main');geo(41.88,-87.63,40);places_('Chicago');home();swipe(1);time.sleep(5);shot('widget_chicago');say('error',prefs('lastError'))
+    sh('cmd alarm set-timezone America/Chicago');sh('input keyevent 3');sh(f'am start -n {P}/.Main');geo(41.88,-87.63,40);places_('Chicago');home();swipe(1);time.sleep(5);shot('widget_chicago');say('error',prefs('lastError'))
 def coming():
     """The forecast as it is, then one of each kind put in by hand."""
     say('soon',prefs('soon'));say('day',prefs('dayWx'));home();swipe(1);time.sleep(2);shot('soon_real');t=int(time.time()*1000)

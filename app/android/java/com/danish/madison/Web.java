@@ -60,6 +60,7 @@ class Web {
   }
 
   // ---- what the page may ask for ----
+  @JavascriptInterface public String zone() { return java.util.TimeZone.getDefault().getID(); }
   @JavascriptInterface public String get(String k) { return Store.get(c, k); }
   @JavascriptInterface public void set(String k, String v) { Store.set(c, k, v); }
   @JavascriptInterface public void fetch(final String id, final String url) {

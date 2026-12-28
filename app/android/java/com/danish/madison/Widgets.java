@@ -189,7 +189,9 @@ final class Widgets {
     if (rt) { v.setViewVisibility(R.id.say, View.GONE); return v; } over(c, v, id, w, h, pano, dark); float[] f_ = fit(w, h, pano); size(v, f_[0], R.id.t1, R.id.t2); size(v, f_[1], R.id.day); size(v, f_[2], R.id.a1, R.id.a2); size(v, f_[3], R.id.n1, R.id.n2);
     JSONArray q = out.optJSONArray("temps"); boolean warm = q != null && q.length() > 2; v.setViewVisibility(R.id.wx, warm ? View.VISIBLE : View.GONE); v.setViewPadding(R.id.clocks, 0, warm ? Math.round(f_[8] * density(c)) : 0, 0, 0);
     if (warm) { v.setTextViewText(R.id.tf, q.optString(0)); v.setTextViewText(R.id.tc, q.optString(1)); v.setTextViewText(R.id.tl, f_[9] > 0 ? q.optString(2).replace("Feels like", "Feels") : q.optString(2)); size(v, f_[6], R.id.tf, R.id.tc); size(v, f_[7], R.id.tl); }
-    String city = Store.obj(c, "madSet").optString("city", "Lahore"), f = "'" + city + ",' EEEE"; v.setCharSequence(R.id.n2, "setFormat12Hour", f); v.setCharSequence(R.id.n2, "setFormat24Hour", f);
+    // the first clock and the date are those of the place the phone is in
+    String[] me = Store.mine(c), two = Store.second(c); for (int i : new int[] {R.id.t1, R.id.a1, R.id.day}) v.setString(i, "setTimeZone", me[0]); for (int i : new int[] {R.id.t2, R.id.a2, R.id.n2}) v.setString(i, "setTimeZone", two[0]); v.setTextViewText(R.id.n1, me[1]);
+    String f = "'" + two[1].replace("'", "''") + ",' EEEE"; v.setCharSequence(R.id.n2, "setFormat12Hour", f); v.setCharSequence(R.id.n2, "setFormat24Hour", f);
     soon(c, v, id, w, h, dark, true); PendingIntent open = open(c, false); v.setOnClickPendingIntent(R.id.head, open); v.setOnClickPendingIntent(R.id.clocks, open); return v;
   }
   private static final java.util.Map<Integer, String> drawn = new java.util.HashMap<Integer, String>();

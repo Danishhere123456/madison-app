@@ -32,8 +32,17 @@ final class Store {
   /** The clock the prayers go by: that of the place they are for. */
   static TimeZone zone(Context c) { String z = obj(c, "planAt").optString("tz"); return z.isEmpty() ? MADISON : TimeZone.getTimeZone(z); }
   static String clock(Context c, long t) { SimpleDateFormat s = new SimpleDateFormat("h:mm a", Locale.US); s.setTimeZone(zone(c)); return s.format(new Date(t)).toLowerCase(Locale.US); }
-  /** " in Lahore", when the clock there shows another time than Madison's; otherwise nothing. */
-  static String far(Context c) { long t = System.currentTimeMillis(); String n = obj(c, "planAt").optString("name"); return n.isEmpty() || zone(c).getOffset(t) == MADISON.getOffset(t) ? "" : " in " + n; }
+  /** " in Madison", when the prayer times go by another clock than the first one; otherwise nothing. */
+  static String far(Context c) { long t = System.currentTimeMillis(); String n = obj(c, "planAt").optString("name"); return n.isEmpty() || zone(c).getOffset(t) == TimeZone.getDefault().getOffset(t) ? "" : " in " + n; }
+  /** Where the person is: the time zone of the first clock, and its name. In and around Madison the name is Madison. */
+  static String[] mine(Context c) {
+    TimeZone z = TimeZone.getDefault(); JSONObject p = obj(c, "place"); boolean fits = p.has("lat") && z.getID().equals(p.optString("tz")), home; long t = System.currentTimeMillis();
+    if (fits) { double a = p.optDouble("lat") - 43.0731, b = (p.optDouble("lng") + 89.4012) * Math.cos(Math.toRadians(43.0731)); home = Math.hypot(a, b) * 111.2 < 30; } else home = z.getOffset(t) == MADISON.getOffset(t);
+    return new String[] {z.getID(), home ? "Madison" : fits ? p.optString("name") : z.getID().substring(z.getID().lastIndexOf('/') + 1).replace('_', ' '), home ? "home" : ""};
+  }
+  /** The second clock: Madison for somebody who is elsewhere, the city in Pakistan for somebody in Madison. */
+  static String[] second(Context c) { JSONObject s = obj(c, "madSet"); String n = mine(c)[2].isEmpty() ? s.optString("away", "Madison") : s.optString("city", "Lahore"); return new String[] {"Madison".equals(n) ? MADISON.getID() : "Asia/Karachi", n}; }
+  static String today() { SimpleDateFormat s = new SimpleDateFormat("yyyy-MM-dd", Locale.US); return s.format(new Date()); }
   static String clock(long t) { return fmt("h:mm a", t).toLowerCase(Locale.US); }
 
   // ---- prayers ----
@@ -101,7 +110,7 @@ final class Store {
     try {
       String d = str(t, "due"), part = str(t, "part"); if (d == null) return "";
       TimeZone utc = TimeZone.getTimeZone("UTC"); SimpleDateFormat s = new SimpleDateFormat("yyyy-MM-dd", Locale.US); s.setTimeZone(utc);
-      long a = s.parse(d).getTime(), b = s.parse(day(System.currentTimeMillis())).getTime(); int n = (int) Math.round((a - b) / 864e5);
+      long a = s.parse(d).getTime(), b = s.parse(today()).getTime(); int n = (int) Math.round((a - b) / 864e5);
       SimpleDateFormat w = new SimpleDateFormat(n < 7 ? "EEEE" : "d MMM", Locale.US); w.setTimeZone(utc);
       boolean night = n == 0 && "night".equals(part); String r = n < -1 ? -n + " days late" : n == -1 ? "Yesterday" : n == 0 ? night ? "Tonight" : "Today" : n == 1 ? "Tomorrow" : w.format(new Date(a));
       if (!t.isNull("time")) { int m = t.optInt("time"); r += " " + ((m / 60 + 11) % 12 + 1) + (m % 60 == 0 ? "" : String.format(Locale.US, ":%02d", m % 60)) + (m < 720 ? " am" : " pm"); } else if (part != null && !night) r += " " + part;

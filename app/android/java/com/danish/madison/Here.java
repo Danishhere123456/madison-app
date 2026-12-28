@@ -15,31 +15,35 @@ import java.util.Locale;
 import java.util.TimeZone;
 import org.json.JSONObject;
 
-/** Where this phone is, for the prayer times and for nothing else. Only the rough area is asked for and kept, about a kilometer wide; the picture and the weather stay in Madison. */
+/** Where this phone is, for the first clock and the prayer times and for nothing else. Only the rough area is asked for and kept, about a kilometer wide; the picture and the weather stay in Madison. */
 final class Here {
   static final String ROUGH = "android.permission.ACCESS_COARSE_LOCATION", ALWAYS = "android.permission.ACCESS_BACKGROUND_LOCATION"; private static final long OLD = 30 * 60000L; private static final float MOVED = 8000; private static long asked = -1, seen = -1;
   static boolean may(Context c) { return c.checkSelfPermission(ROUGH) == 0; }
   /** Also while no screen of the app is open? */
   static boolean always(Context c) { return may(c) && (Build.VERSION.SDK_INT < 29 || c.checkSelfPermission(ALWAYS) == 0); }
+  /** Do the prayers follow the phone? */
   static boolean wanted(Context c) { return !"madison".equals(Store.obj(c, "madSet").optString("where")); }
   /** While the home screen is in sight, at most every half hour. */
   static void now_and_then(Context c) { long n = SystemClock.elapsedRealtime(); if (!always(c) || seen >= 0 && n - seen < OLD) return; seen = n; look(c); }
 
   /** What the phone already knows is used at once. If that is old, it is asked once for something newer; no satellites, so this costs next to nothing. */
   static void look(final Context c) {
-    if (!wanted(c) || !may(c)) return;
+    if (!may(c)) return;
     try {
-      final LocationManager m = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE); Location best = null; String by = null;
-      for (String p : m.getAllProviders()) { try { Location l = m.getLastKnownLocation(p); if (l != null && (best == null || l.getTime() > best.getTime())) best = l; if (m.isProviderEnabled(p) && !"passive".equals(p) && (by == null || "fused".equals(p) || "network".equals(p) && !"fused".equals(by))) by = p; } catch (SecurityException e) { /* that one wants more than the rough area */ } }
+      final LocationManager m = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE); Location best = null; final java.util.ArrayList<String> by = new java.util.ArrayList<String>(); final boolean[] got = {false};
+      for (String p : m.getAllProviders()) { try { Location l = m.getLastKnownLocation(p); if (l != null && (best == null || l.getTime() > best.getTime())) best = l; if (m.isProviderEnabled(p) && ("fused".equals(p) || "network".equals(p))) by.add(p); } catch (SecurityException e) { /* that one wants more than the rough area */ } }
       JSONObject was = Store.obj(c, "place"); String z = was.optString("tz"); boolean travelled = !z.isEmpty() && !z.equals(TimeZone.getDefault().getID()); long age = best == null ? Long.MAX_VALUE : System.currentTimeMillis() - best.getTime();
       // after a flight the phone may still remember the old city: then only something new counts
       if (best != null && best.getTime() > was.optLong("fix") && (!travelled || age < 10 * 60000L)) found(c, best);
-      long n = SystemClock.elapsedRealtime(); if (!travelled && age < (Pulse.front() ? OLD / 6 : OLD) || by == null || asked >= 0 && n - asked < 45000) return; asked = n;
+      long n = SystemClock.elapsedRealtime(); if (!travelled && age < (Pulse.front() ? OLD / 6 : OLD) || asked >= 0 && n - asked < 45000) return; asked = n;
       final LocationListener ear = new LocationListener() {
-        @Override public void onLocationChanged(Location l) { try { m.removeUpdates(this); } catch (Exception e) { /* it was only this one */ } if (l != null) found(c, l); }
+        @Override public void onLocationChanged(Location l) { try { m.removeUpdates(this); } catch (Exception e) { /* it was only this one */ } if (l != null) { got[0] = true; found(c, l); } }
         @Override public void onStatusChanged(String p, int s, Bundle b) {} @Override public void onProviderEnabled(String p) {} @Override public void onProviderDisabled(String p) {}
       };
-      m.requestSingleUpdate(by, ear, android.os.Looper.getMainLooper()); Web.MAIN.postDelayed(new Runnable() { public void run() { try { m.removeUpdates(ear); } catch (Exception e) { /* already gone */ } } }, 40000);
+      if (Store.p(c).getBoolean("test", false)) android.util.Log.i("Madison", "place: asking " + by + ", known " + best);
+      for (String p : by) try { m.requestSingleUpdate(p, ear, android.os.Looper.getMainLooper()); } catch (Exception e) { /* the next one then */ }
+      // no network answers: with the app open the satellites may say it, but only then
+      Web.MAIN.postDelayed(new Runnable() { public void run() { if (!got[0] && Pulse.front()) try { m.requestSingleUpdate("gps", ear, android.os.Looper.getMainLooper()); } catch (Exception e) { /* without them */ } } }, by.isEmpty() ? 0 : 7000); Web.MAIN.postDelayed(new Runnable() { public void run() { try { m.removeUpdates(ear); } catch (Exception e) { /* already gone */ } } }, 40000);
     } catch (Exception e) { Store.note(c, "where the phone is", e); }
   }
 
@@ -54,7 +58,7 @@ final class Here {
     new Thread("place") { @Override public void run() {
       String before = Store.get(c, "place"); try { List<Address> a = Geocoder.isPresent() ? new Geocoder(c, Locale.US).getFromLocation(o.getDouble("lat"), o.getDouble("lng"), 1) : null; if (a != null && !a.isEmpty()) { Address q = a.get(0); String n = q.getLocality(); if (n == null) n = q.getSubAdminArea(); if (n == null) n = q.getAdminArea(); if (n != null) o.put("name", n).put("named", true); if (q.getCountryCode() != null) o.put("cc", q.getCountryCode()); } } catch (Exception e) { /* offline: the name of the time zone does for now */ }
       if (o.toString().equals(before)) return; Store.set(c, "place", o.toString()); android.util.Log.i("Madison", "prayer times now for " + o.optString("name"));
-      Web.MAIN.post(new Runnable() { public void run() { Pray.nm(c).cancel(8); String js = "window.__place&&__place()"; if (Pulse.front()) Page.tell(js); if (Wall.seen()) Wall.tell(js); if (!Pulse.front() && !Wall.seen()) Widgets.paint(c, true, new Runnable() { public void run() { Pray.plan(c); Widgets.overlays(c); } }); } });
+      Web.MAIN.post(new Runnable() { public void run() { Pray.nm(c).cancel(8); Widgets.glass(c); String js = "window.__place&&__place()"; if (Pulse.front()) Page.tell(js); if (Wall.seen()) Wall.tell(js); if (!Pulse.front() && !Wall.seen()) Widgets.paint(c, true, new Runnable() { public void run() { Pray.plan(c); Widgets.overlays(c); } }); } });
     } }.start();
   }
   /** Another time zone, but the phone may only say where it is while the app is open: then one quiet line asks to open it. */
