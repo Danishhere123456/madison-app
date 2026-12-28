@@ -275,27 +275,22 @@ def geo(lat,lng,secs=1):
         if i==0:say('geo',o.strip(),q.strip()[:120])
         time.sleep(1)
 def noplace():
-    """The first start asks where the phone is, once."""
+    """The phone is in Lahore when the app starts for the first time."""
     for k in('ACCESS_COARSE_LOCATION','ACCESS_BACKGROUND_LOCATION'):sh(f'pm revoke {P} android.permission.{k}')
-    sh('settings put secure location_mode 3; settings put global auto_time_zone 0');say('zone',sh('getprop persist.sys.timezone').strip());geo(43.07,-89.40,2)
+    sh('settings put secure location_mode 3; settings put global auto_time_zone 0; cmd alarm set-timezone Asia/Karachi');say('zone',sh('getprop persist.sys.timezone').strip());geo(31.55,74.34,3)
 def askloc():
     n=[x for x in ui() if x['text']];say('asked:',[x['text'] for x in n][:8]);shot('ask_place');l=[x for x in n if re.search('While using',x['text'])]
     if l:m=mid(l[0]);tap(m[0],m[1])
-    geo(43.07,-89.40,25);places_('after yes')
+    geo(31.55,74.34,25);places_('after yes');shot('app_lahore')
 def places_(t):
     pl=prefs('plan');say(t,'| place',prefs('place'),'| planAt',prefs('planAt'),'| by',re.findall('"by":"([^"]*)"',str(prefs('madPray'))),'| rule',re.findall('"rule":(\\[[^\\]]*\\])',str(prefs('madPray'))),'| weather',str(prefs('madisonWx'))[:60]);say('   clocks',[x['text'] for x in ui() if x['text'] and not x['text'].startswith('Set')][:14]);say('   plan',str(pl)[:220]);say('   alerts',notes(),re.findall(r'android.t(?:itle|ext)=String \(([^)]*)\)',sh('dumpsys notification --noredact | grep -A60 "pkg=com.danish.madison" | grep -E "android.title=|android.text="'))[:8])
 def travel():
-    """To Lahore and back to Chicago: the prayers move, the picture and the weather stay."""
-    home();swipe(1);time.sleep(3);shot('at_madison');sh('cmd alarm set-timezone Asia/Karachi');geo(31.55,74.34,8);shot('landed');say('zone',sh('getprop persist.sys.timezone').strip());places_('landed, app closed')
-    sh(f'am start -n {P}/.Main');geo(31.55,74.34,40);places_('app opened in Lahore');shot('app_lahore');say(sh('logcat -d -s Madison | grep -i place | tail -6'));sh(f'am start -n {P}/.Main -a settings');time.sleep(5);l=[]
-    for _ in range(9):
-        l=[x for x in ui() if x['text']=='Prayer times']
-        if l and mid(l[0])[1]<WH[1]*.62:break
-        sh(f'input swipe {WH[0]//2} {int(WH[1]*.72)} {WH[0]//2} {int(WH[1]*.42)} 500');time.sleep(1)
-    shot('set_lahore');home();swipe(1);time.sleep(6);shot('widget_lahore');say('widget says',[x['text'] for x in ui() if re.search('until|at ',x['text'])])
+    """In Lahore the widget has Lahore first and Madison second; then the phone flies to Chicago."""
+    global T0;home();swipe(1);time.sleep(5);shot('widget_lahore');say('widget says',[x['text'] for x in ui() if x['text']][:16])
     m=[x for x in ui() if x['resource-id'].endswith(':id/pill')]
-    if m:q=mid(m[0]);tap(q[0]-60,q[1]);time.sleep(3);shot('five_lahore')
-    sh('cmd alarm set-timezone America/Chicago');sh('input keyevent 3');sh(f'am start -n {P}/.Main');geo(41.88,-87.63,40);places_('Chicago');home();swipe(1);time.sleep(5);shot('widget_chicago');say('error',prefs('lastError'))
+    if m:q=mid(m[0]);tap(q[0]-60,q[1]);time.sleep(3);shot('five_lahore');tap(q[0],q[1]);time.sleep(1)
+    time.sleep(660-300);sh('cmd alarm set-timezone America/Chicago');geo(41.88,-87.63,3);time.sleep(4);places_('landed, app closed');shot('landed');sh('cmd statusbar expand-notifications');time.sleep(3);shot('landed_note');sh('cmd statusbar collapse')
+    time.sleep(200);sh(f'am start -n {P}/.Main');geo(41.88,-87.63,45);places_('app opened in Chicago');shot('app_chicago');sh('input keyevent 3');time.sleep(2);swipe(1);time.sleep(5);shot('widget_chicago');say('widget says',[x['text'] for x in ui() if x['text']][:16]);say('error',prefs('lastError'))
 def coming():
     """The forecast as it is, then one of each kind put in by hand."""
     say('soon',prefs('soon'));say('day',prefs('dayWx'));home();swipe(1);time.sleep(2);shot('soon_real');t=int(time.time()*1000)
@@ -377,7 +372,9 @@ def cal():
     i=int(i.group(1));d0=int(sh('date -d "$(date +%Y-%m-%d) 00:00:00" +%s').strip() or 0);T=lambda h:int((d0+h*3600)*1000)
     for t,a,b,col in(('Chem 109 lecture',8.8333,9.6667,-13668400),('Discussion',11,11.8333,-3390396),('Lab meeting, Mays lab',14.5,15.5,-13721765),('Dinner with Omar',18.5,19.5,-7712816)):sh(f'content insert --uri {U}events{Q} '+' '.join([B(title=t,eventTimezone='America/Chicago'),f'--bind calendar_id:l:{i} --bind dtstart:l:{T(a)} --bind dtend:l:{T(b)} --bind eventColor:i:{col}']))
     say(sh(f'content query --uri {U}events --projection title:dtstart:calendar_id'))
-def putL():put('Long')
+def putL():
+    put('Long')
+    if not has('LongWidget'):time.sleep(5);put('Long')
 def putD():put('Day')
 def putT():put('Task')
 def put(only=''):

@@ -33,7 +33,7 @@ final class Store {
   static TimeZone zone(Context c) { String z = obj(c, "planAt").optString("tz"); return z.isEmpty() ? MADISON : TimeZone.getTimeZone(z); }
   static String clock(Context c, long t) { SimpleDateFormat s = new SimpleDateFormat("h:mm a", Locale.US); s.setTimeZone(zone(c)); return s.format(new Date(t)).toLowerCase(Locale.US); }
   /** " in Madison", when the prayer times go by another clock than the first one; otherwise nothing. */
-  static String far(Context c) { long t = System.currentTimeMillis(); String n = obj(c, "planAt").optString("name"); return n.isEmpty() || zone(c).getOffset(t) == TimeZone.getDefault().getOffset(t) ? "" : " in " + n; }
+  static String far(Context c) { long t = System.currentTimeMillis(); String n = obj(c, "planAt").optString("name"); return n.isEmpty() || zone(c).getOffset(t) == TimeZone.getDefault().getOffset(t) ? "" : ", " + n; }
   /** Where the person is: the time zone of the first clock, and its name. In and around Madison the name is Madison. */
   static String[] mine(Context c) {
     TimeZone z = TimeZone.getDefault(); JSONObject p = obj(c, "place"); boolean fits = p.has("lat") && z.getID().equals(p.optString("tz")), home; long t = System.currentTimeMillis();

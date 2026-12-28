@@ -50,9 +50,13 @@ final class Here {
   /** Only a real move counts: more than eight kilometers, or another time zone. */
   private static void found(final Context c, final Location l) {
     final JSONObject was = Store.obj(c, "place"); final String tz = TimeZone.getDefault().getID(); float[] far = {Float.MAX_VALUE}; if (was.has("lat")) Location.distanceBetween(was.optDouble("lat"), was.optDouble("lng"), l.getLatitude(), l.getLongitude(), far);
+    // the clock has changed but the place has not: an old position, unless that clock fits the place (which happens when the position came first and the clock a moment later)
+    if (far[0] < MOVED && !tz.equals(was.optString("tz")) && !fits(l.getLongitude())) return;
     if (far[0] < MOVED && tz.equals(was.optString("tz"))) { if (!was.optBoolean("named", false)) name(c, was); return; }
     try { JSONObject o = new JSONObject().put("lat", Math.round(l.getLatitude() * 100) / 100.0).put("lng", Math.round(l.getLongitude() * 100) / 100.0).put("tz", tz).put("name", tz.substring(tz.lastIndexOf('/') + 1).replace('_', ' ')).put("fix", l.getTime()); if (far[0] < MOVED) o.put("name", was.optString("name")).put("cc", was.optString("cc")).put("named", was.optBoolean("named")); name(c, o); } catch (Exception e) { Store.note(c, "where the phone is", e); }
   }
+  /** Can the phone's clock be the one of a place at this longitude? The sun moves on by an hour every fifteen degrees, and no country is more than three and a half hours away from it. */
+  private static boolean fits(double lng) { double h = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 3600000.0 - lng / 15; h = ((h + 12) % 24 + 24) % 24 - 12; return Math.abs(h) <= 3.5; }
   /** Give the place its name, then let everything know. */
   private static void name(final Context c, final JSONObject o) {
     new Thread("place") { @Override public void run() {
