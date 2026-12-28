@@ -281,10 +281,17 @@ def noplace():
 def chicago():
     """The phone is in Chicago, with the widgets already out: name without a weekday, schedule without a note."""
     sh('cmd alarm set-timezone America/Chicago');geo(41.88,-87.63,3);sh(f'am start -n {P}/.Main');geo(41.88,-87.63,20);places_('Chicago');home();swipe(1);time.sleep(6);shot('widget_chi')
+def inchi():
+    """The phone is in Chicago from the start."""
+    global SPOT;SPOT=(41.88,-87.63)
+    for k in('ACCESS_COARSE_LOCATION','ACCESS_BACKGROUND_LOCATION'):sh(f'pm revoke {P} android.permission.{k}')
+    sh('settings put secure location_mode 3; settings put global auto_time_zone 0; cmd alarm set-timezone America/Chicago');geo(*SPOT,3)
+def seechi():home();swipe(1);time.sleep(6);shot('widget_chi');say('error',prefs('lastError'))
+SPOT=(31.55,74.34)
 def askloc():
     n=[x for x in ui() if x['text']];say('asked:',[x['text'] for x in n][:8]);shot('ask_place');l=[x for x in n if re.search('While using',x['text'])]
     if l:m=mid(l[0]);tap(m[0],m[1])
-    geo(31.55,74.34,25);places_('after yes');shot('app_lahore')
+    geo(*SPOT,25);places_('after yes');shot('app_place')
 def places_(t):
     pl=prefs('plan');say(t,'| place',prefs('place'),'| planAt',prefs('planAt'),'| by',re.findall('"by":"([^"]*)"',str(prefs('madPray'))),'| rule',re.findall('"rule":(\\[[^\\]]*\\])',str(prefs('madPray'))),'| weather',str(prefs('madisonWx'))[:60]);say('   clocks',[x['text'] for x in ui() if x['text'] and not x['text'].startswith('Set')][:14]);say('   plan',str(pl)[:220]);say('   alerts',notes(),re.findall(r'android.t(?:itle|ext)=String \(([^)]*)\)',sh('dumpsys notification --noredact | grep -A60 "pkg=com.danish.madison" | grep -E "android.title=|android.text="'))[:8])
 def travel():
