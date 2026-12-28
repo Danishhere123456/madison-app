@@ -356,13 +356,13 @@ def seek(t,top=False):
     w,h=WH;sett()
     for k in range(9):
         l=[n for n in ui() if re.search(t,n['text'] or n['content-desc'],re.I)]
-        l=[n for n in l if mid(n)[2][3]-mid(n)[2][1]>12 and h*.14<mid(n)[1]<h*.86]
+        l=[n for n in l if mid(n)[2][3]-mid(n)[2][1]>12 and h*.14<mid(n)[1]<h*.76]
         if l:return l[0]
         sh(f'input swipe {int(w*.5)} {int(h*.72)} {int(w*.5)} {int(h*.40)} 500');time.sleep(2)
     say('NOT IN SETTINGS',t);shot('not_found');return None
 def press(t):
     n=seek(t)
-    if n:m=mid(n);say('pressing',(n['text'] or n['content-desc'])[:60],m);shot('before_press');tap(m[0],m[1]);time.sleep(3);shot('after_press')
+    if n:m=mid(n);say('pressing',(n['text'] or n['content-desc'])[:60],m);tap(m[0],m[1]);time.sleep(3)
     return bool(n)
 def cal():
     """An Outlook calendar on this phone, as Outlook's own app keeps it, with a day in it."""

@@ -1,1 +1,1 @@
-install hushed noplace first askloc putL report
+install hushed noplace first askloc putL wallset travel report
