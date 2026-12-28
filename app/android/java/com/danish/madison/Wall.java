@@ -97,7 +97,7 @@ public class Wall extends WallpaperService {
       if (seen || isPreview()) wake(); if (!isPreview()) Web.MAIN.postDelayed(new Runnable() { public void run() { forget(); if (live(App.me)) Widgets.glass(App.me); } }, 600);
     }
     @Override public void onVisibilityChanged(boolean v) { seen = v; if (v) wake(); else { if (web != null && web.w != null) web.w.onPause(); if (film != null) film.sleep(); } }
-    private void wake() { String js = "window.__wake&&__wake(" + saving(Wall.this) + ")"; slides = false; if (web != null && web.w != null) { web.w.onResume(); web.w.resumeTimers(); web.run(js); } if (film != null && film.web != null && film.web.w != null) { film.wake(); film.web.w.onResume(); film.web.w.resumeTimers(); film.web.run(js); } if (seen) { minute.run(); locked = false; guard.run(); } }
+    private void wake() { String js = "window.__wake&&__wake(" + saving(Wall.this) + ")"; slides = false; if (web != null && web.w != null) { web.w.onResume(); web.w.resumeTimers(); web.run(js); } if (film != null && film.web != null && film.web.w != null) { film.wake(); film.web.w.onResume(); film.web.w.resumeTimers(); film.web.run(js); } if (seen) { minute.run(); locked = false; guard.run(); if (!isPreview()) Here.now_and_then(Wall.this); } }
 
     // ---- touch: the home screen keeps every gesture, the picture feels it too ----
     @Override public void onTouchEvent(MotionEvent e) {

@@ -29,6 +29,11 @@ final class Store {
 
   static String fmt(String f, long t) { SimpleDateFormat s = new SimpleDateFormat(f, Locale.US); s.setTimeZone(MADISON); return s.format(new Date(t)); }
   static String day(long t) { return fmt("yyyy-MM-dd", t); }
+  /** The clock the prayers go by: that of the place they are for. */
+  static TimeZone zone(Context c) { String z = obj(c, "planAt").optString("tz"); return z.isEmpty() ? MADISON : TimeZone.getTimeZone(z); }
+  static String clock(Context c, long t) { SimpleDateFormat s = new SimpleDateFormat("h:mm a", Locale.US); s.setTimeZone(zone(c)); return s.format(new Date(t)).toLowerCase(Locale.US); }
+  /** " in Lahore", when the clock there shows another time than Madison's; otherwise nothing. */
+  static String far(Context c) { long t = System.currentTimeMillis(); String n = obj(c, "planAt").optString("name"); return n.isEmpty() || zone(c).getOffset(t) == MADISON.getOffset(t) ? "" : " in " + n; }
   static String clock(long t) { return fmt("h:mm a", t).toLowerCase(Locale.US); }
 
   // ---- prayers ----

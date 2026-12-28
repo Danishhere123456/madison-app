@@ -13,7 +13,7 @@ final class Pulse {
   private static final ScheduledExecutorService T = Executors.newSingleThreadScheduledExecutor();
   private static volatile long pong; private static volatile boolean open; private static long tick, until; private static boolean going, said;
   /** Is one of the app's own screens in front? Then it is never closed from here. */
-  static void front(boolean on) { open = on; }
+  static void front(boolean on) { open = on; } static boolean front() { return open; }
   static void feel(final Context c0) {
     final Context c = c0.getApplicationContext();
     T.execute(new Runnable() { public void run() { until = SystemClock.elapsedRealtime() + 20000; if (going) return; going = true; said = false; tick = pong = SystemClock.elapsedRealtime(); beat(c); } });

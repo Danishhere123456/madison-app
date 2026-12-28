@@ -12,8 +12,8 @@ let nameT=0;function label(){const p=SPOTS.P[placeNow()];if(!p)return;name_.text
 // Android colours its own buttons and labels after the wallpaper, so tell it what the sky looks like now
 function look(){const k=view.ink(),s=view.sky5?view.sky5():null,q=wx?temps(wx):null,v=k+(q||'')+(s||'');if(k&&v!==shownInk){shownInk=v;Droid.call('look',k,JSON.stringify(s||[]),q?JSON.stringify(q):'')}}
 const refresh=()=>{lastPull=Date.now();pull().then(ok=>{shownInk='';look();sync();if(ok)Droid.call('changed','live')})};
-function sync(){const was={...(F.done[today_()]||{})};readAll();if(wx)view.set({wx:skyFrom(wx)});view.flowers(doneToday());const now=F.done[today_()]||{},l=Object.keys(now);for(const p of l)if(!was[p])view.lantern(p,l.length===5);showPrayers();look()}
-window.__sync=()=>{lively(4000);sync()};window.__refresh=refresh;window.__see=window.__full=()=>{};window.__rest=on=>{rest=!!on;if(!rest)lively(5000)};window.__near=()=>lively(9000);window.__film=f=>{film=Math.max(10,Math.min(60,f))};
+function sync(){const dk_=()=>prayerNow(timesOn,pnow()).day,was={...(F.done[dk_()]||{})};readAll();if(wx)view.set({wx:skyFrom(wx)});view.flowers(doneToday());const now=F.done[dk_()]||{},l=Object.keys(now);for(const p of l)if(!was[p])view.lantern(p,l.length===5);showPrayers();look()}
+window.__place=()=>{readAll();plan();showPrayers();pull().then(()=>praysAt()).then(p=>{if(p)F.pray=p;plan();showPrayers();Droid.call('changed','live')}).catch(()=>{})};window.__sync=()=>{lively(4000);sync()};window.__refresh=refresh;window.__see=window.__full=()=>{};window.__rest=on=>{rest=!!on;if(!rest)lively(5000)};window.__near=()=>lively(9000);window.__film=f=>{film=Math.max(10,Math.min(60,f))};
 window.__wake=s=>{saver=!!s;lively(6000);sync();if(Date.now()-lastPull>=6e5)refresh()};
 every(15000,()=>{showPrayers();look();if(Date.now()-lastPull>=9e5)refresh()});
 // ---- touch. A finger that swipes the pages leaves everything alone. A tap on anything makes it shake a little and say what it is; the sun and the moon only tell their times ----
