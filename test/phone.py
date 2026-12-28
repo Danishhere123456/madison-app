@@ -246,7 +246,7 @@ def quiet():
 def hushed():
     """Told before the app has ever run: play in the widget, and write down how fast."""
     d=f'/data/data/{P}/shared_prefs';u=sh(f'stat -c %u /data/data/{P}').strip()
-    sh(f"mkdir -p {d}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"test\" value=\"true\" /><string name=\"wallMode\">frame</string></map>' > {d}/m.xml; chown -R {u}:{u} {d}; chmod 771 {d}; chmod 660 {d}/m.xml; restorecon -R {d}");say('prepared:',sh(f'cat {d}/m.xml'))
+    sh(f"mkdir -p {d}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"test\" value=\"true\" /><string name=\"wallMode\">frame</string><string name=\"wallPages\">blind</string><int name=\"wallN\" value=\"3\" /><int name=\"wallP\" value=\"2\" /><string name=\"wallFrame\">{{&quot;for&quot;:&quot;ViewWidget&quot;,&quot;x&quot;:40,&quot;y&quot;:300,&quot;w&quot;:900,&quot;h&quot;:500,&quot;page&quot;:0}}</string></map>' > {d}/m.xml; chown -R {u}:{u} {d}; chmod 771 {d}; chmod 660 {d}/m.xml; restorecon -R {d}");say('prepared:',sh(f'cat {d}/m.xml'))
 def films(t):say(t,'\n   '.join(x[31:] for x in sh('logcat -d -s Madison | grep -E "film" | tail -6').split('\n')))
 LAU=lambda:sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME').strip().split('\n')[-1].split('/')[0]
 def jank(t,do):
@@ -262,6 +262,9 @@ def filmed():
 def dayw():
     """Today's schedule: it stands on its page and moves."""
     i,r=findw('back');say('schedule on page',i,r);time.sleep(3);shot('day_a');time.sleep(4);shot('day_b');jank('schedule in sight',lambda:time.sleep(6));used('schedule in sight',6);reel('day',10,lambda:time.sleep(8));say('error',prefs('lastError'))
+def lock():
+    """The film waits behind the lock screen and goes on when the phone is open."""
+    sh('locksettings set-disabled false');home();swipe(1);time.sleep(3);used('home screen',6);sh('input keyevent 26');time.sleep(3);sh('input keyevent 26');time.sleep(4);say('locked?',sh('dumpsys window | grep -iE "mDreamingLockscreen|isKeyguardShowing|showing=" | head -4'));used('lock screen',6);shot('locked');sh('wm dismiss-keyguard');time.sleep(3);used('open again',6);shot('unlocked');films('after unlocking')
 def coming():
     """The forecast as it is, then one of each kind put in by hand."""
     say('soon',prefs('soon'));say('day',prefs('dayWx'));home();swipe(1);time.sleep(2);shot('soon_real');t=int(time.time()*1000)

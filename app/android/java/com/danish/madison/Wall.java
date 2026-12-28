@@ -54,18 +54,24 @@ public class Wall extends WallpaperService {
   /** A widget came, went or changed its size: does the film still fit? */
   static void fit() { for (En e : new ArrayList<En>(ALL)) if (!e.isPreview() && e.win != null && framed(e.me())) { int[] q = Widgets.stage(e.me()); if (q == null ? e.film != null : e.film == null || e.film.id != q[0] || Math.abs(e.film.w - q[1]) > 2 || Math.abs(e.film.h - q[2]) > 2) e.build(); } }
   /** The widget was touched. r: where on the screen it is; gx, gy: which part was hit, where the finger itself cannot be felt. */
-  static void touched(Context c, int id, Rect r, float gx, float gy) {
+  static void touched(Context c, int id, Rect r, float gx, float gy) { touched(c, id, r, gx, gy, true); }
+  private static void touched(final Context c, final int id, final Rect r, final float gx, final float gy, boolean first) {
     for (En e : ALL) if (!e.isPreview() && e.film != null && e.film.id == id) {
-      long ago = SystemClock.uptimeMillis() - e.tAt; boolean felt = ago < 2500; if (Store.p(c).getBoolean("test", false)) android.util.Log.i("Madison", "film: touched, " + r + " finger " + e.tx + "," + e.ty + " " + ago + " ms ago"); if (r != null && gx < 0) { if (r.width() > 60 && felt && r.contains((int) e.tx, (int) e.ty)) { e.film.tap((e.tx - r.left) / r.width(), (e.ty - r.top) / r.height()); Widgets.exact(c, id, r); } else if (!felt && !Store.p(c).getBoolean("deaf", false)) { Store.p(c).edit().putBoolean("deaf", true).apply(); Widgets.glass(c); } }
-      else if (gx >= 0) e.film.tap(gx, gy); }
+      if (gx >= 0) { e.film.tap(gx, gy); return; } if (r == null) return; long ago = SystemClock.uptimeMillis() - e.tAt; if (Store.p(c).getBoolean("test", false)) android.util.Log.i("Madison", "film: touched, " + r + " finger " + e.tx + "," + e.ty + " " + ago + " ms ago");
+      if (ago < 2500) { if (r.width() > 60 && r.contains((int) e.tx, (int) e.ty)) { e.film.tap((e.tx - r.left) / r.width(), (e.ty - r.top) / r.height()); Widgets.exact(c, id, r); } }
+      // on a busy phone the finger itself is sometimes reported a little later than what it did
+      else if (first) Web.MAIN.postDelayed(new Runnable() { public void run() { touched(c, id, r, gx, gy, false); } }, 350); else { Store.p(c).edit().putBoolean("deaf", true).apply(); Widgets.glass(c); } return;
+    }
   }
 
   @Override public Engine onCreateEngine() { return new En(); }
 
   final class En extends Engine {
-    VirtualDisplay display; Presentation win; FrameLayout root; Eyes web; Film film; int W, H; boolean seen; float tx, ty; long tAt; private float dx, dy; private boolean slides;
+    VirtualDisplay display; Presentation win; FrameLayout root; Eyes web; Film film; int W, H; boolean seen; float tx, ty; long tAt; private float dx, dy; private boolean slides, locked;
     Context me() { return Wall.this; }
-    private final Runnable rest = new Runnable() { public void run() { slides = false; if (film != null) film.hold(false); } }, minute = new Runnable() { public void run() { Web.MAIN.removeCallbacks(this); if (!seen || isPreview()) return; Widgets.minute(Wall.this); Web.MAIN.postDelayed(this, 60050 - System.currentTimeMillis() % 60000); } };
+    /** On the lock screen there is no widget to play in, so the film waits until the phone is open. */
+    private final Runnable guard = new Runnable() { public void run() { Web.MAIN.removeCallbacks(this); if (!seen || film == null) return; boolean l = false; try { l = ((android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked(); } catch (Exception e) { /* then it is open */ } if (l != locked) { locked = l; film.hold(slides || locked); } Web.MAIN.postDelayed(this, locked ? 300 : 2500); } };
+    private final Runnable rest = new Runnable() { public void run() { slides = false; if (film != null) film.hold(locked); } }, minute = new Runnable() { public void run() { Web.MAIN.removeCallbacks(this); if (!seen || isPreview()) return; Widgets.minute(Wall.this); Web.MAIN.postDelayed(this, 60050 - System.currentTimeMillis() % 60000); } };
 
     @Override public void onCreate(SurfaceHolder h) { super.onCreate(h); setTouchEventsEnabled(true); setOffsetNotificationsEnabled(false); ALL.add(this); }
     @Override public void onSurfaceChanged(SurfaceHolder h, int format, int w, int hh) {
@@ -82,7 +88,7 @@ public class Wall extends WallpaperService {
       if (!isPreview()) Web.MAIN.postDelayed(new Runnable() { public void run() { forget(); if (!live(App.me)) Widgets.paint(App.me, false, null); } }, 700);
     }
     private Presentation stage(VirtualDisplay d) { Presentation p = new Presentation(Wall.this, d.getDisplay(), R.style.Wall); p.getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN); return p; }
-    private void shut() { Web.MAIN.removeCallbacks(minute); if (film != null) { film.end(); film = null; } if (web != null) { root.removeAllViews(); web.end(); web = null; } if (win != null) try { win.dismiss(); } catch (Exception e) { /* already closed */ } win = null; }
+    private void shut() { Web.MAIN.removeCallbacks(minute); Web.MAIN.removeCallbacks(guard); if (film != null) { film.end(); film = null; } if (web != null) { root.removeAllViews(); web.end(); web = null; } if (win != null) try { win.dismiss(); } catch (Exception e) { /* already closed */ } win = null; }
     /** Set the scene: over the whole screen, or as the film for the widget. */
     void build() {
       if (win == null) return; Context c = Wall.this; if (web != null) { root.removeAllViews(); web.end(); web = null; } if (film != null) { film.end(); film = null; } root.setBackground(paper());
@@ -91,7 +97,7 @@ public class Wall extends WallpaperService {
       if (seen || isPreview()) wake(); if (!isPreview()) Web.MAIN.postDelayed(new Runnable() { public void run() { forget(); if (live(App.me)) Widgets.glass(App.me); } }, 600);
     }
     @Override public void onVisibilityChanged(boolean v) { seen = v; if (v) wake(); else { if (web != null && web.w != null) web.w.onPause(); if (film != null) film.sleep(); } }
-    private void wake() { String js = "window.__wake&&__wake(" + saving(Wall.this) + ")"; slides = false; if (web != null && web.w != null) { web.w.onResume(); web.w.resumeTimers(); web.run(js); } if (film != null && film.web != null && film.web.w != null) { film.wake(); film.web.w.onResume(); film.web.w.resumeTimers(); film.web.run(js); } if (seen) minute.run(); }
+    private void wake() { String js = "window.__wake&&__wake(" + saving(Wall.this) + ")"; slides = false; if (web != null && web.w != null) { web.w.onResume(); web.w.resumeTimers(); web.run(js); } if (film != null && film.web != null && film.web.w != null) { film.wake(); film.web.w.onResume(); film.web.w.resumeTimers(); film.web.run(js); } if (seen) { minute.run(); locked = false; guard.run(); } }
 
     // ---- touch: the home screen keeps every gesture, the picture feels it too ----
     @Override public void onTouchEvent(MotionEvent e) {
@@ -119,7 +125,7 @@ public class Wall extends WallpaperService {
     /** The scene, played on a stage nobody sees, exactly as large as the widget. Every picture is taken off that stage and set into the widget. */
     final class Film implements ImageReader.OnImageAvailableListener {
       final int id, w, h; Eyes web; private final HandlerThread t = new HandlerThread("film", -4); private final Handler on; private final ImageReader r; private final VirtualDisplay d; private Presentation p; private Bitmap raw, pic; private Canvas g; private android.graphics.Path edge; private final android.graphics.Paint cut = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG), over = new android.graphics.Paint();
-      private volatile boolean ready, hold, over_, asleep; private long last, count, since, took, slowest; private int gap = 30, calm;
+      private volatile boolean ready, hold, over_, asleep; private long last, count, since, took, slowest; private int gap = 30, calm; private final int least = "smooth".equals(Store.get(Wall.this, "wallPace")) ? 16 : 30;
       Film(int id, int w, int h) {
         this.id = id; this.w = w; this.h = h; t.start(); on = new Handler(t.getLooper()); r = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3); r.setOnImageAvailableListener(this, on);
         d = ((DisplayManager) getSystemService(DISPLAY_SERVICE)).createVirtualDisplay("Madison film", w, h, getResources().getDisplayMetrics().densityDpi, r.getSurface(), 0); p = stage(d); FrameLayout f = new FrameLayout(p.getContext()); p.setContentView(f); p.show();
@@ -145,7 +151,7 @@ public class Wall extends WallpaperService {
       private void pace(long all, long send) {
         count++; took += all; slowest = Math.max(slowest, all); long n = SystemClock.uptimeMillis(); if (since == 0) { since = n; count = took = slowest = 0; return; } if (n - since < 4000) return;
         float each = took / (float) Math.max(1, count); if (Store.p(Wall.this).getBoolean("test", false)) android.util.Log.i("Madison", String.format(java.util.Locale.US, "film: %.1f pictures a second, %.1f ms each, slowest %d, gap %d, shown after %d", count * 1000f / (n - since), each, slowest, gap, Beat.lag()));
-        long lag = Beat.lag(); if (each > gap * .55f || lag > 280) { gap = Math.min(100, Math.round(gap * 1.3f)); calm = 0; } else if (each < gap * .3f && lag < 130 && gap > 30 && ++calm >= 3) { gap = Math.max(30, Math.round(gap / 1.25f)); calm = 0; } since = n; count = took = slowest = 0; final int fps = Math.round(1000f / gap); Web.MAIN.post(new Runnable() { public void run() { if (web != null) web.run("window.__film&&__film(" + fps + ")"); } });
+        long lag = Beat.lag(); if (each > gap * .55f || lag > 280) { gap = Math.min(100, Math.round(gap * 1.3f)); calm = 0; } else if (each < gap * .3f && lag < 130 && gap > least && ++calm >= 2) { gap = Math.max(least, Math.round(gap / 1.25f)); calm = 0; } since = n; count = took = slowest = 0; final int fps = Math.round(1000f / gap); Web.MAIN.post(new Runnable() { public void run() { if (web != null) web.run("window.__film&&__film(" + fps + ")"); } });
       }
       void up() { on.postDelayed(new Runnable() { public void run() { ready = !over_; } }, 160); }
     }
@@ -162,7 +168,7 @@ public class Wall extends WallpaperService {
         String t = ink + tones + temps; if (t.equals(Store.get(c, "wallLook"))) return; Store.p(c).edit().putString("wallLook", t).putString("wallTones", tones).putString("wallInk", ink).putString("wallTemps", temps).apply(); colours(); if (!isPreview() && live(c)) Widgets.glass(c);
       } }); }
       /** The live page has fresh weather and prayer times: nobody else has to ask for them. */
-      @JavascriptInterface public void changed(String k) { if (!"live".equals(k)) return; Widgets.lastFresh = System.currentTimeMillis(); MAIN.post(new Runnable() { public void run() { Pray.plan(c); Widgets.overlays(c); DayWidget.all(c); } }); }
+      @JavascriptInterface public void changed(String k) { if ("soon".equals(k)) { MAIN.post(new Runnable() { public void run() { Widgets.minute(c); } }); return; } if (!"live".equals(k)) return; Widgets.lastFresh = System.currentTimeMillis(); MAIN.post(new Runnable() { public void run() { Pray.plan(c); Widgets.overlays(c); DayWidget.all(c); } }); }
       @JavascriptInterface public void haptic(String k) {}
     }
   }
