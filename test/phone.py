@@ -362,7 +362,7 @@ def seek(t,top=False):
     say('NOT IN SETTINGS',t);shot('not_found');return None
 def press(t):
     n=seek(t)
-    if n:m=mid(n);tap(m[0],m[1]);time.sleep(3)
+    if n:m=mid(n);say('pressing',(n['text'] or n['content-desc'])[:60],m);shot('before_press');tap(m[0],m[1]);time.sleep(3);shot('after_press')
     return bool(n)
 def cal():
     """An Outlook calendar on this phone, as Outlook's own app keeps it, with a day in it."""
