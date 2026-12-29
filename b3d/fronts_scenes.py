@@ -325,7 +325,7 @@ def allen_front():
 def ys_(x):return 18.3+1.3*math.sin(x*.42+.5)+.6*math.sin(x*1.1)
 def bank(x,y):d=ys_(x)-y;return .62*sm((d+.6)/2.6)-.60*(1-sm((d+2.2)/2.6))+.05*math.sin(x*1.7+y)
 def lagoon(bx_):
-    if S.bare:street_mat('lagoon','#dbe7f0' if S.snow else '#b9d2de',.18,1.);S.M['lagoon'].node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.8
+    if S.bare and not OPEN:street_mat('lagoon','#dbe7f0' if S.snow else '#b9d2de',.18,1.);S.M['lagoon'].node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.8
     else:water_mat('lagoon','#1f3f38','#f2fbf6',.76,.045,.6,.015)
     sheet([(-70,13),(70,13),(120,100),(-120,100)],-.12,'lagoon')
 def canoe2(s,x,y,z,c,rot=0,k=1.):
@@ -356,7 +356,7 @@ def tenney_front():
         if S.gf(x,y)>.1 and math.sin(x*1.4+y*.9+2)>.15:plant('flower',x,y,r.uniform(.35,.6),i=(3,1)[i%2] if S.q=='summer' else None)
     near(11);turf(lambda x,d:S.gf(x,d)>0,1.7,.9);litter(900,-7,7,11,18,ok=lambda x,y:S.gf(x,y)>.05,seed=2,k=.07);plant('willow',6.5,17.6,8.4);plant('willow',-12.5,27,10.5);plant('willow',14.5,30,11)
     for x,y,h in((-15,27.5,.0),(15,31,.0)):b=Bag();b.lathe(x,y,-.6,[(6.5,0),(5.5,.75),(3.5,1.0),(.1,1.1)],36,GC[S.q]);tag('lawn');b.obj('isle',S.M['GR'],True)
-    if S.snow or S.bare:# the ice has been swept for skating: long curved marks, a bench at its edge
+    if (S.snow or S.bare) and not OPEN:# the ice has been swept for skating: long curved marks, a bench at its edge
         b=Bag()
         for i in range(70):
             x,y=r.uniform(-9,9),r.uniform(21,37);R_=r.uniform(1.5,5);a0=r.random()*6.283;L_=r.uniform(.5,1.5);w=.018

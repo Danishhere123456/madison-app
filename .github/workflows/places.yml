@@ -22,7 +22,7 @@ jobs:
           sudo apt-get update -q; sudo apt-get install -y -q libxkbcommon0 libsm6 libxi6 libgl1 libegl1 libxxf86vm1 libxfixes3 libxrender1 fonts-liberation > /dev/null
           pip install -q -r need.txt --extra-index-url https://download.blender.org/pypi/
           sudo mkdir -p /home/claude; sudo ln -sfn $PWD/b3d /home/claude/b3d; sudo chmod -R a+rwX /home/claude
-          set -- ${{ matrix.job }}; n=$1_$2; [ "$3" = wet ] && n=$n"_wet"; cd /home/claude/b3d; date
+          set -- ${{ matrix.job }}; n=$1_$2; [ "$3" = wet ] && n=$n"_wet"; [ "$3" = open ] && n=$1"open_"$2; cd /home/claude/b3d; date
           python3 fronts.py $1 $2 $(cat ../spp.txt) $(cat ../scale.txt) out/$n.exr $3 > log.txt 2>&1 || (tail -40 log.txt; exit 1); date
           python3 appplates.py $PWD/plates out/$n.exr; date
           echo "name=$1-$2-$3" >> $GITHUB_ENV
