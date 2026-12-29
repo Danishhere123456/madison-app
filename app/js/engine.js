@@ -1,5 +1,5 @@
 // The painter behind the widgets. Android asks for a picture of a given size; this draws the real scene for this minute and hands back a few frames.
-(()=>{const cv=document.createElement('canvas');const PH={size:()=>SZ,hold:false,fresh:true,twice:6000,lite:true,city:true,spots:SPOTS,spot:placeNow,calm:true};let SZ=[344,170,2],lastTap=-1e9,clk=performance.now(),key='',chain=Promise.resolve(),out=document.createElement('canvas');readAll();
+(()=>{const cv=document.createElement('canvas');const PH={size:()=>SZ,hold:false,fresh:true,twice:6000,lite:true,city:true,spots:SPOTS,spot:placeNow,calm:true,wetAt:()=>+Droid.get('wetAt')||0};let SZ=[344,170,2],lastTap=-1e9,clk=performance.now(),key='',chain=Promise.resolve(),out=document.createElement('canvas');readAll();
 view=makeMadison(cv,()=>({sky:[[113,176,223],[175,216,236],[236,242,230]],hill:[128,177,130],px:0,moon:false,r:32,x:200,y:80}),load,()=>{},()=>[],PH);
 const step=ms=>{clk+=ms;view.step(clk)},nap=ms=>new Promise(r=>setTimeout(r,ms));
 async function settle(){for(let i=0;i<40;i++){step(40);if(load.busy())await load.done();else if(view.ready)return true;else await nap(30)}return view.ready}
@@ -19,6 +19,6 @@ const mini=document.createElement('canvas');async function job(j){readAll();if(j
   if(T_){mini.width=w2;mini.height=h2;const y=mini.getContext('2d');for(let i=0;i<T_;i++){step(68);view.frame(y,w2,h2);Droid.call('frame',j.id,'act',i,mini.toDataURL('image/jpeg',.86).slice(23))}}window.__hurry=0;
   if(T_){Droid.call('ready',j.id,'act');PH.hold=false;for(let i=0;i<5;i++)step(200);PH.hold=true}
   for(let i=0;i<j.frames;i++){if(i){await nap(0);if(window.__hurry)break}for(let k2=0;k2<3;k2++)step(220);view.frame(x,W,H);Droid.call('frame',j.id,'loop',i,out.toDataURL('image/jpeg',.93).slice(23));if(!i&&(j.frames>1||j.lake)&&!lively)Droid.call('first',j.id,note())}
-  if(j.lake&&!window.__hurry)await lake(j,W,H);PH.hold=false;
+  if(j.lake&&!window.__hurry&&!(SPOTS.P[placeNow()]||{}).land)await lake(j,W,H);PH.hold=false;
   Droid.call('done',j.id,note())}
 window.__job=s=>{const j=JSON.parse(s);chain=chain.then(()=>job(j)).catch(e=>{PH.hold=false;Droid.call('failed',j.id,String(e&&e.message||e))})};Droid.call('engineUp')})();
