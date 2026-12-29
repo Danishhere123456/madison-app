@@ -81,7 +81,7 @@ public abstract class Page extends Activity {
       try { startActivity(Wall.choose(c)); } catch (Exception e) { try { startActivity(new Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER)); } catch (Exception x) { Toast.makeText(Page.this, "Open your phone's wallpaper settings, then Live wallpapers, and pick Madison", Toast.LENGTH_LONG).show(); } }
     } }); }
     /** Another place for today. */
-    @JavascriptInterface public void place() { ui(new Runnable() { public void run() { Wall.tell("window.__sync&&__sync()"); Widgets.paint(c, false, null); } }); }
+    @JavascriptInterface public void place() { ui(new Runnable() { public void run() { Wall.tell("window.__sync&&__sync()"); Widgets.paint(c, false, null); Tick.next(c); } }); }
     // ---- today's schedule ----
     @JavascriptInterface public void askCalendar() { ui(new Runnable() { public void run() { if (checkSelfPermission("android.permission.READ_CALENDAR") == 0) { DayWidget.all(c); return; } if (Store.p(c).getBoolean("askedCal", false) && !shouldShowRequestPermissionRationale("android.permission.READ_CALENDAR")) { go(new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + getPackageName()))); return; } Store.p(c).edit().putBoolean("askedCal", true).apply(); requestPermissions(new String[] {"android.permission.READ_CALENDAR"}, 14); } }); }
     @JavascriptInterface public void calendar(final String id, final boolean on) { ui(new Runnable() { public void run() { Day.pick(c, id, on); DayWidget.all(c); } }); }

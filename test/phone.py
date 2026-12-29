@@ -246,7 +246,7 @@ def quiet():
 def hushed():
     """Told before the app has ever run: play in the widget, and write down how fast."""
     d=f'/data/data/{P}/shared_prefs';u=sh(f'stat -c %u /data/data/{P}').strip()
-    sh(f"mkdir -p {d}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"test\" value=\"true\" /><string name=\"wallMode\">frame</string><string name=\"wallPages\">blind</string><int name=\"wallN\" value=\"3\" /><int name=\"wallP\" value=\"2\" /><string name=\"wallFrame\">{{&quot;for&quot;:&quot;ViewWidget&quot;,&quot;x&quot;:40,&quot;y&quot;:300,&quot;w&quot;:900,&quot;h&quot;:500,&quot;page&quot;:0}}</string></map>' > {d}/m.xml; chown -R {u}:{u} {d}; chmod 771 {d}; chmod 660 {d}/m.xml; restorecon -R {d}");say('prepared:',sh(f'cat {d}/m.xml'))
+    sh(f"mkdir -p {d}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"test\" value=\"true\" /><string name=\"wallMode\">frame</string><string name=\"wallPages\">blind</string><string name=\"spotEvery\">2</string><string name=\"spotBag\">{{&quot;id&quot;:&quot;hill&quot;,&quot;left&quot;:[&quot;gym&quot;,&quot;bascom&quot;],&quot;till&quot;:{int(time.time()+6600)*1000}}}</string><int name=\"wallN\" value=\"3\" /><int name=\"wallP\" value=\"2\" /><string name=\"wallFrame\">{{&quot;for&quot;:&quot;ViewWidget&quot;,&quot;x&quot;:40,&quot;y&quot;:300,&quot;w&quot;:900,&quot;h&quot;:500,&quot;page&quot;:0}}</string></map>' > {d}/m.xml; chown -R {u}:{u} {d}; chmod 771 {d}; chmod 660 {d}/m.xml; restorecon -R {d}");say('prepared:',sh(f'cat {d}/m.xml'))
 def films(t):say(t,'\n   '.join(x[31:] for x in sh('logcat -d -s Madison | grep -E "film" | tail -6').split('\n')))
 LAU=lambda:sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME').strip().split('\n')[-1].split('/')[0]
 def jank(t,do):
@@ -450,6 +450,37 @@ def ends():
     b=[n for n in ui() if n['text'].strip().lower()=='prayed']
     for n in b[:1]:m=mid(n);tap(m[0],m[1]);time.sleep(4)
     say('after Prayed',notes());shot('alert_done');sh('cmd statusbar collapse')
+def now_():return int(sh('date +%s').strip() or 0)
+def at_():
+    m=re.search(r'"at":(\d{13})[,}](?!.*"at":\d{13})',re.sub(r'"navy":\{.*?\}|"sky":\{.*?\}|"snow":\{.*?\}','',prefs('madisonWx') or ''));return int(m.group(1))//1000 if m else 0
+def bag_():
+    b=prefs('spotBag') or '';m=re.search(r'"id":"(\w+)"',b),re.search(r'"till":(\d+)',b);return (m[0].group(1) if m[0] else '?'),(int(m[1].group(1))//1000 if m[1] else 0),len(re.findall('"',b.split('"left"')[-1].split(']')[0]))//2
+def jump(secs):sh(f'date @{now_()+int(secs)}')
+def stays():
+    """Upgraded from the two hour version: every hour another place, and the picture asks the sky again every five minutes. The clock is moved on by hand."""
+    sh('svc power stayon true; settings put global auto_time 0; settings put system screen_off_timeout 1800000');kind='LIVE' if onwall() else 'PAINTED';home();swipe(1);time.sleep(20)
+    i,t,l=bag_();say(kind,'every',prefs('spotEvery'),'place',i,'stays for another',round((t-now_())/60,1),'min, still to come',l);shot('stay_'+kind)
+    for k in range(3):
+        a=at_();jump(300);n=now_();go=time.time()
+        while at_()==a and time.time()-go<100:time.sleep(3)
+        say(kind,'five minutes on: asked again',at_()!=a,'after',round(time.time()-go),'s, news now',now_()-at_(),'s old, place',bag_()[0])
+    seen=[bag_()[0]]
+    for k in range(3):
+        i,t,l=bag_();jump(t-now_()-20);time.sleep(10);early=bag_()[0];go=time.time()
+        while bag_()[0]==i and time.time()-go<100:time.sleep(2)
+        j,u,l2=bag_();say(kind,'20 s before the hour still',early==i,'| then',i,'->',j,'at most',round(time.time()-go),'s later, next one in',round((u-now_())/60,1),'min, still to come',l2);seen.append(j);time.sleep(25);shot(f'stay_{kind}_{j}')
+    say(kind,'order',seen,'error',prefs('lastError'))
+def picker():
+    """Choose the time by hand in the settings."""
+    sett();w,h=WH
+    for _ in range(4):
+        n=find('^How long each place stays$')
+        if n and mid(n)[1]<h*.6:break
+        sh(f'input swipe {int(w*.5)} {int(h*.62)} {int(w*.5)} {int(h*.42)} 700');time.sleep(1.5)
+    shot('picker');say('says',[x['text'] for x in ui() if re.search('stays until|^Longer$|^Shorter$',x['text'] or x['content-desc'])])
+    for b in('^Longer$','^30 min$','^Shorter$'):
+        hit(b);time.sleep(2.5);i,t,l=bag_();say('after',b,'every',prefs('spotEvery'),'h,',i,'for another',round((t-now_())/60,1),'min')
+    shot('picker_2');hit('^1 hour$');time.sleep(2);say('back to',prefs('spotEvery'),bag_())
 PARTS=open('test/parts.txt').read().split()
 for f in PARTS:step(globals()[f])
 os.path.exists("shots/full.txt") and os.remove("shots/full.txt")

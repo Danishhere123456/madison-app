@@ -1202,10 +1202,13 @@ const every=(ms,f)=>{let t=0;const go=()=>{if(document.hidden){clearInterval(t);
 function keepPace(d,least,most){const K='madSharp'+Math.round(most*10);let bad=0,good=0,cap=most;try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s){cap=Math.min(most,s+.31);d.v=Math.min(most,Math.max(least,s))}}catch(e){}const set=(v,why)=>{d.v=Math.min(most,Math.max(least,v));bad=good=0;try{localStorage.setItem(K,JSON.stringify(+d.v.toFixed(2)))}catch(e){}console.log('Madison: '+why+', '+d.v.toFixed(2))};
   every(4000,()=>{if(!view)return;const l=view.pace();bad=l>=2?bad+1:0;good=l===0?good+1:0;if(bad>=(l>=4?1:2)&&d.v>least){cap=d.v-.05;set(d.v-.3,'softer picture')}else if(good>=5&&d.v+.05<Math.min(cap,most))set(Math.min(d.v+.3,cap),'sharper picture')});return d}
 const inZone=(t,z)=>{const o=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',hourCycle:'h23'}).formatToParts(t).map(p=>[p.type,p.value]));const h=+o.hour%24;return{h,time:(h%12||12)+':'+o.minute,ap:h<12?'am':'pm',day:o.weekday,date:`${o.weekday} ${o.day} ${o.month}`}};
-// The place of the day: drawn at random every morning, and none comes back until all ten have had their day. One picked by hand in the app stays until midnight.
-// The place in front: another one every two hours (or as chosen), drawn at random, and none comes back until all ten have been shown. Whoever looks first after the time is up draws, and everybody else finds it here.
-const STAY_=()=>{const h=Droid.get('spotEvery');return h==null?2:+h};
-function placeNow(){const n=Date.now();if(placeNow.b&&n-placeNow.at<2500&&n<placeNow.b.till)return placeNow.b.id;let b=Droid.get('spotBag');const fine=b&&SPOTS.P[b.id]&&b.till;if(!fine||n>=b.till||b.till-n>1e12&&STAY_()){const last=b&&b.id,l=(b&&b.left||[]).filter(k=>SPOTS.P[k]&&k!==last),all=l.length?l:SPOTS.list.slice(),from=l.length?l:all.filter(k=>k!==last),id=from[Math.floor(Math.random()*from.length)];b={id,left:all.filter(k=>k!==id),till:tillNext(n)};Droid.set('spotBag',b)}placeNow.b=b;placeNow.at=n;return b.id}
+// The place in front: another one every hour (or as chosen, in hours; 24 is at midnight, 0 never), drawn at random, and none comes back until all ten have been shown. Whoever looks first after the time is up draws, and everybody else finds it here.
+const STAY_=()=>{const h=Droid.get('spotEvery');return h==null?1:+h};
+function placeNow(){const n=Date.now();if(placeNow.b&&n-placeNow.at<2500&&n<placeNow.b.till)return placeNow.b.id;if(!Droid.get('spotHour')){Droid.set('spotHour',1);Droid.set('spotEvery',1)}const s=STAY_();let b=Droid.get('spotBag');
+  // a place never stays longer than what is chosen now, whatever was chosen when it came
+  if(b&&b.till&&s&&b.till-n>s*36e5+6e4){b={...b,till:tillNext(n)};Droid.set('spotBag',b)}
+  if(!(b&&SPOTS.P[b.id]&&b.till)||n>=b.till){const last=b&&b.id,l=(b&&b.left||[]).filter(k=>SPOTS.P[k]&&k!==last),all=l.length?l:SPOTS.list.slice(),from=l.length?l:all.filter(k=>k!==last),id=from[Math.floor(Math.random()*from.length)];b={id,left:all.filter(k=>k!==id),till:tillNext(n)};Droid.set('spotBag',b)}placeNow.b=b;placeNow.at=n;return b.id}
+const placeTill=()=>{placeNow();return placeNow.b.till};
 const tillNext=n=>{const h=STAY_();return h===24?n+(1440-chi(new Date(n)).min)*6e4:h?n+h*36e5:n+4e12};
 // Chosen by hand: it has its full time from now on, and counts as shown.
 function placeSet(id){const b=Droid.get('spotBag')||{},l=(b.left||[]).filter(k=>k!==id&&SPOTS.P[k]);placeNow.b=null;Droid.set('spotBag',{id,left:l,till:tillNext(Date.now())})}
@@ -1239,8 +1242,8 @@ function look(){const k=view.ink(),s=view.sky5?view.sky5():null,q=wx?temps(wx):n
 const refresh=()=>{lastPull=Date.now();pull().then(ok=>{shownInk='';look();sync();if(ok)Droid.call('changed','live')})};
 function sync(){const dk_=()=>prayerNow(timesOn,pnow()).day,was={...(F.done[dk_()]||{})};readAll();if(wx)view.set({wx:skyFrom(wx)});view.flowers(doneToday());const now=F.done[dk_()]||{},l=Object.keys(now);for(const p of l)if(!was[p])view.lantern(p,l.length===5);showPrayers();look()}
 window.__place=()=>{readAll();plan();showPrayers();pull().then(()=>praysAt()).then(p=>{if(p)F.pray=p;plan();showPrayers();Droid.call('changed','live')}).catch(()=>{})};window.__sync=()=>{lively(4000);sync()};window.__refresh=refresh;window.__see=window.__full=()=>{};window.__rest=on=>{rest=!!on;if(!rest)lively(5000)};window.__near=()=>lively(9000);window.__film=f=>{film=Math.max(10,Math.min(60,f))};
-window.__wake=s=>{saver=!!s;lively(6000);sync();if(Date.now()-lastPull>=6e5)refresh()};
-every(15000,()=>{showPrayers();look();if(Date.now()-lastPull>=9e5)refresh()});
+window.__wake=s=>{saver=!!s;lively(6000);sync();if(Date.now()-lastPull>=3e5)refresh()};
+every(15000,()=>{showPrayers();look();if(Date.now()-lastPull>=3e5)refresh()});
 // ---- touch. A finger that swipes the pages leaves everything alone. A tap on anything makes it shake a little and say what it is; the sun and the moon only tell their times ----
 let press=null,tap_=null,tipT=0;
 window.__t=(k,x,y)=>{lively(4000);if(k==='d'){press=[x,y,performance.now()];tap_=null}else{if(press&&k==='u'&&Math.hypot(x-press[0],y-press[1])<12&&performance.now()-press[2]<700)tap_=[press[0],press[1],performance.now()];press=null}};

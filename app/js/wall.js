@@ -14,8 +14,8 @@ function look(){const k=view.ink(),s=view.sky5?view.sky5():null,q=wx?temps(wx):n
 const refresh=()=>{lastPull=Date.now();pull().then(ok=>{shownInk='';look();sync();if(ok)Droid.call('changed','live')})};
 function sync(){const dk_=()=>prayerNow(timesOn,pnow()).day,was={...(F.done[dk_()]||{})};readAll();if(wx)view.set({wx:skyFrom(wx)});view.flowers(doneToday());const now=F.done[dk_()]||{},l=Object.keys(now);for(const p of l)if(!was[p])view.lantern(p,l.length===5);showPrayers();look()}
 window.__place=()=>{readAll();plan();showPrayers();pull().then(()=>praysAt()).then(p=>{if(p)F.pray=p;plan();showPrayers();Droid.call('changed','live')}).catch(()=>{})};window.__sync=()=>{lively(4000);sync()};window.__refresh=refresh;window.__see=window.__full=()=>{};window.__rest=on=>{rest=!!on;if(!rest)lively(5000)};window.__near=()=>lively(9000);window.__film=f=>{film=Math.max(10,Math.min(60,f))};
-window.__wake=s=>{saver=!!s;lively(6000);sync();if(Date.now()-lastPull>=6e5)refresh()};
-every(15000,()=>{showPrayers();look();if(Date.now()-lastPull>=9e5)refresh()});
+window.__wake=s=>{saver=!!s;lively(6000);sync();if(Date.now()-lastPull>=3e5)refresh()};
+every(15000,()=>{showPrayers();look();if(Date.now()-lastPull>=3e5)refresh()});
 // ---- touch. A finger that swipes the pages leaves everything alone. A tap on anything makes it shake a little and say what it is; the sun and the moon only tell their times ----
 let press=null,tap_=null,tipT=0;
 window.__t=(k,x,y)=>{lively(4000);if(k==='d'){press=[x,y,performance.now()];tap_=null}else{if(press&&k==='u'&&Math.hypot(x-press[0],y-press[1])<12&&performance.now()-press[2]<700)tap_=[press[0],press[1],performance.now()];press=null}};
