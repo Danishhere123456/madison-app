@@ -484,7 +484,7 @@ def picker():
 def tour():
     """All ten places in the widget, one after another, from early afternoon into the night."""
     w,h=WH;d=sh('date -d "@$(( $(date +%s) + 86400 ))" +%Y-%m-%d').strip();sh('svc power stayon true; settings put global auto_time 0; settings put system screen_off_timeout 1800000')
-    L=[('skyline','Madison skyline'),('terrace','Monona Terrace'),('bascom','Bascom Hill'),('state','State Street'),('tenney','Tenney Park'),('thai','Thai Pavilion'),('allen','Allen Centennial Garden'),('randall','Camp Randall'),('hill','Observatory Hill'),('gym','The Red Gym')];ids=[a for a,_ in L]
+    L=[('skyline','Madison skyline'),('terrace','Monona Terrace'),('bascom','Bascom Hall'),('state','State Street'),('tenney','Tenney Park'),('thai','Thai Pavilion'),('allen','Allen Centennial Garden'),('randall','Camp Randall'),('hill','Observatory Hill'),('gym','The Red Gym')];ids=[a for a,_ in L]
     T=['13:30','14:20','15:10','15:50','16:18','16:36','16:52','17:12','18:30','20:40'];seen=[]
     for k,(id_,n_) in enumerate(L):
         sett()
