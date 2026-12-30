@@ -23,9 +23,9 @@ def facade(b,x0,x1,z0,z1,y,c,holes=(),dp=.40,rb=None,rc=PALE):# a wall of course
             for p,q in zip(P[1:-1],P[2:-1]):E((p[0],p[1]),(q[0],q[1]),(q[0],t),(p[0],t))
         P=P+[P[0]];l=0
         for p,q in zip(P,P[1:]):d=math.hypot(q[0]-p[0],q[1]-p[1]);rb.add([(p[0],y,p[1]),(p[0],y+dp,p[1]),(q[0],y+dp,q[1]),(q[0],y,q[1])],[(0,1,2,3)],rc,[[(0,l),(dp,l),(dp,l+d),(0,l+d)]],NW+(3,));l+=d
-WR=random.Random(5)
+WR=random.Random(5);WLIT=[]# which windows are lit, for the app: there they go dark and light again
 def sash(s,xc,z,w,h,y,arch=False,on=None,cols=3,lt=True,sill=True):# a white window of two sashes, thin bars, sometimes a blind, and a room behind it that may be lit
-    on=(WR.random()<.62) if on is None else on;g=s.b['LT' if on else'DK'];gc='#7d9aa8' if WR.random()<.5 else'#6c8997';F='#f5f1e6';yy=y;top=z+h;P=[(xc-w/2,z),(xc+w/2,z)]+([(xc+w/2*math.cos(t),top+w/2*math.sin(t)) for t in np.linspace(0,math.pi,17)] if arch else[(xc+w/2,top),(xc-w/2,top)]);g.add([(a,yy,k) for a,k in P],[tuple(range(len(P)))],gc)
+    on=(WR.random()<.62) if on is None else on;on and WLIT.append((id(s),xc,z,w,h+(w/2 if arch else 0),y));g=s.b['LT' if on else'DK'];gc='#7d9aa8' if WR.random()<.5 else'#6c8997';F='#f5f1e6';yy=y;top=z+h;P=[(xc-w/2,z),(xc+w/2,z)]+([(xc+w/2*math.cos(t),top+w/2*math.sin(t)) for t in np.linspace(0,math.pi,17)] if arch else[(xc+w/2,top),(xc-w/2,top)]);g.add([(a,yy,k) for a,k in P],[tuple(range(len(P)))],gc)
     bl=WR.random();full=h+(w/2 if arch else 0)
     if not arch and bl<.55:d=h*WR.uniform(.18,.62);(s.b['LB'] if on else s.V).add([(xc-w/2,yy-.012,top-d),(xc+w/2,yy-.012,top-d),(xc+w/2,yy-.012,top),(xc-w/2,yy-.012,top)],[(0,1,2,3)],'#efe6d0')
     [s.V.box(xc+q*(w/2-.05),yy-.06,z,.11,.12,h,F) for q in(-1,1)];s.V.box(xc,yy-.06,z,w,.13,.12,F);T=lambda a,k,b_,k2,r=.022:s.V.tube((a,yy-.03,k),(b_,yy-.03,k2),r,r,F,4)
@@ -108,8 +108,9 @@ def stoneblocks(s,rr,y,spans,z0=.42,n=11,free=lambda x,z:True):
                 w=min(e-x,rr.uniform(.9,1.5));w=e-x if e-x-w<.45 else w
                 if free(x+w/2,z):s.V.box(x+w/2,y-.03,z+.012,w-.03,.12,.476,rr.choice(('#d3b27b','#c8a76d','#dcbe8a','#c29f64','#cfad75')))
                 x+=w
+HALL=[0]
 def hall3():
-    s=Site('bascom');[s.b.__setitem__(k,Bag()) for k in('LT','LB','DK')];WR.seed(5);X2=(11.55,15.25)
+    s=Site('bascom');HALL[:]=[id(s)];WLIT.clear();[s.b.__setitem__(k,Bag()) for k in('LT','LB','DK')];WR.seed(5);X2=(11.55,15.25)
     # ---- the middle block: three storeys and an attic
     G=[(q*x,1.05,1.55,2.05,True) for q in(-1,1) for x in X2];A=[(q*x,7.25,1.62,3.0,False) for q in(-1,1) for x in X2];B_=[(q*x,12.05,1.62,3.05,False) for q in(-1,1) for x in X2]
     C2=[(0,6.5,1.9,2.55,True)]+[(q*4.3,7.25,1.5,2.75,False) for q in(-1,1)];C3=[(0,12.15,1.75,2.55,False)]+[(q*1.62,12.15,.85,2.55,False) for q in(-1,1)]+[(q*4.3,12.15,1.5,2.55,False) for q in(-1,1)]
@@ -227,6 +228,8 @@ def bascom_front():
     ground(fn,10.5,900,rows=300,cols=260);hills(1500,.6);out=hall3().put(CX,CY,ZT,th)
     for o in out:
         if o.data.materials[0].name.split('.')[0] in('LT','LB'):o.lightgroup='lamp'
+    for i_,xc,z,w,h,y in WLIT:
+        if i_==HALL[0] and abs(xc)>9.5 and not 9<xc<13:q=[(S.pu+f*a/b,S.yh-144-(ZT+k-S.h)*f/b) for e in(-1,1) for a,b in(W(xc+e*w/2,y),) for k in(z,z+h)];u=[p_[0] for p_ in q];v=[p_[1] for p_ in q];POS.setdefault('win',[]).append([round(min(u),1),round(min(v),1),round(max(u)-min(u),1),round(max(v)-min(v),1)])
     pos('flag',*W(0,9.7),ZT+35.9,1.);S.pole=(*W(0,9.7),ZT)
     for a,b,y,z1,z0 in BNR:
         for q in(a,b):
@@ -257,7 +260,7 @@ def bascom_front():
     for q in(-1,1):s.MT.box(q*3.7,-21.47,ZP+.50,.80,.06,.52,'#5a4a34');s.MT.box(q*4.83,-20.3,ZP+.50,.06,.80,.52,'#5a4a34')
     Y0=-25.6;[s.V.box(0,Y0,ZP+i*.20,5.2-i*.74,5.2-i*.74,.20,rf(('#c9b9aa','#c0afa0','#cdbeb0')[i]) if i else '#c9b9aa') for i in range(3)];s.V.box(0,Y0,ZP+.60,3.0,3.2,.20,'#c6b4a5');s.V.box(0,Y0,ZP+.80,2.76,2.96,.10,'#bda99a')
     a,b=1.30,1.40;a2,b2=1.20,1.30;V=[(q*a,Y0+t*b,ZP+.90) for q,t in((-1,-1),(1,-1),(1,1),(-1,1))]+[(q*a2,Y0+t*b2,ZP+2.35) for q,t in((-1,-1),(1,-1),(1,1),(-1,1))];s.V.add(V,[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)]+[(4,5,6,7)],'#c6b2a2')
-    s.V.box(0,Y0,ZP+2.35,2.66,2.86,.10,'#d0bfb1');s.V.box(0,Y0,ZP+2.45,2.86,3.06,.17,rf('#d8c9bc'));text(s.V,'LINCOLN',0,Y0-1.37,ZP+1.45,.25,'#5e4a3a',serif=True,thick=.05);[s.lamp(e,Y0+d,ZP+.5,60,'#ffe6bf',.3) for e,d in((-2.8,-2.4),(2.8,-2.4))];put(s);bronze_lincoln(*W(0,Y0+.05),ZP+2.62+.20*.92,.92,th)
+    s.V.box(0,Y0,ZP+2.35,2.66,2.86,.10,'#d0bfb1');s.V.box(0,Y0,ZP+2.45,2.86,3.06,.17,rf('#d8c9bc'));[s.lamp(e,Y0+d,ZP+.5,60,'#ffe6bf',.3) for e,d in((-2.8,-2.4),(2.8,-2.4))];put(s);bronze_lincoln(*W(0,Y0+.05),ZP+2.62+.20*.92,.92,th)
     s=Site('lamp');[ironlamp(s,q*7.4,-11.4,ZT) for q in(-1,1)];[lantern(s,q*x,-4.2,ZT,3.0,230,1.0) for q in(-1,1) for x in(13.4,24.6,37.6)];lantern(s,-16.6,-24.0,ZP+.1,3.2,300,1.05);put(s)
     P=lambda k,x,y,h,z=None,**o:plant(k,*W(x,y),h,z,**o)
     for i in range(17):
