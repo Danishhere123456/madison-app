@@ -489,7 +489,7 @@ def tour():
     T=['13:30','14:20','15:10','15:50','16:18','16:36','16:52','17:12','18:30','20:40'];seen=[]
     for k,(id_,n_) in enumerate(L):
         if ONLY and id_ not in ONLY:continue
-        sett()
+        say(sh(f'date $(date -d "{d} {T[k]}:00" +%m%d%H%M%Y.%S)').strip());time.sleep(4);sett()
         for q in range(14):
             l=[x for x in ui() if (x['text'] or x['content-desc'])==n_];l=[mid(x) for x in l];l=[m for m in l if m[2][2]-m[2][0]>90 and 0<m[0]<w and h*.1<m[1]<h*.45]
             if l:tap(l[0][0],l[0][1]-60);time.sleep(3)
@@ -498,7 +498,7 @@ def tour():
             if not l:
                 r=ids.index(now)>k if now in ids and q<6 else q%2==0
                 sh(f'input swipe {int(w*(.25 if r else .8))} {int(h*.225)} {int(w*(.8 if r else .25))} {int(h*.225)} 420');time.sleep(1)
-        t=T[k];say(sh(f'date $(date -d "{d} {t}:00" +%m%d%H%M%Y.%S)').strip());i=bag_()[0];seen.append(i);home();swipe(1);time.sleep(26);shot(f'tour_{k}_{i}');films(f'{i} at {t}')
+        t=T[k];i=bag_()[0];seen.append(i);home();swipe(1);time.sleep(26);shot(f'tour_{k}_{i}');films(f'{i} at {t}')
         if k in(2,5,8):sh('logcat -c');jank('swipes over '+i,lambda:(slow(1,1500),time.sleep(2),slow(-1,1500),time.sleep(2),slow(1,250),time.sleep(2),slow(-1,250),time.sleep(2)))
     used('film running',8);say('all',seen,'error',prefs('lastError'))
 PARTS=open('test/parts.txt').read().split()
