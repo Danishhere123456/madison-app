@@ -1,32 +1,6 @@
-bascom winter
 tenney winter
-hill winter
-state winter
-bascom snow
 tenney snow
-hill snow
-state snow
-bascom fall
 tenney fall
-hill fall
-state fall
-bascom summer
 tenney summer
-hill summer
-state summer
-bascom spring
 tenney spring
-hill spring
-state spring
-bascom fall wet
-state fall wet
-bascom spring wet
-state spring wet
-bascom summer wet
-state summer wet
-bascom winter wet
-state winter wet
 tenney winter open
-gym winter
-gym snow
-gym winter wet

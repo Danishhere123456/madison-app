@@ -222,7 +222,7 @@ def tenney_front():
         if S.gf(x,y)>.1 and math.sin(x*1.4+y*.9+2)>.15:plant('flower',x,y,r.uniform(.35,.6),i=(3,1)[i%2] if S.q=='summer' else None)
     near(8.4);turf(lambda x,d:S.gf(x,d)>0,2.1,.9);litter(900,-7,7,9,18,ok=lambda x,y:S.gf(x,y)>.05,seed=2,k=.07)
     # the old trees that lean over the water close by, willows at the water, the wood behind
-    plant('oldtree',*((-5.35,16.2,12.6) if S.bare else (-8.6,16.6,14.5)),i=0,rot=RA);plant('oldtree',10.4 if S.bare else 11.6,16.4,12.2,i=1,rot=3.6)
+    plant('oldtree',*((-5.2,16.2,8.0) if S.bare else (-9.1,16.4,8.1)),i=0,rot=RA,wide=1.22);plant('oldtree',7.6 if S.bare else 9.7,16.4,7.6,i=1,rot=3.6,wide=1.15)
     plant('willow',-24.5,46.6,10.5);plant('willow',20.8,50.6,9.0);plant('willow',-33,62,12)
     ok=lambda x,d:fn(x,d)>.6 and not(1<x<30 and d<86) and math.hypot(x-BX,d-BY)>17
     for x,y,h in((-28,52,13),(27,54,12),(-36,56,14),(32,66,13),(-26,96,13),(-12,98,14),(1,97,12.5),(37,80,14),(29,88,15),(12,92,15)):plant('elm',x,y,h)
