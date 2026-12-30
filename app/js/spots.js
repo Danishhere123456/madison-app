@@ -9,7 +9,7 @@ const SPOTS=(()=>{const G=['sky','left','right','high','back','lamp'],MX=[1.3,1.
  state:{sym:1,cold:1,far:[283.5,868,932,15,1.5],n:'State Street',mid:872,top:12,wide:[880,205,12],land:846,lamp:.55,wet:1,hi:0,run:[[651,1.9],[486,1.3]],bot:1,birds:['sparrow','pigeon','sparrow','cardinal'],steam:[[806,452,34]],
   strings:[[[511.1,186.5,4.82],[1275,190.3,4.65],26,59],[[668,228.6,3.42],[1127,229.9,3.35],26,35],[[764.5,254.4,2.56],[1034.2,254.8,2.54],24,20.5],[[801.2,264.2,2.23],[998.1,264.4,2.22],22,15]],
   sign:{letters:[0,1,2,3,4,5,6].map(i=>[768.3,61.3+i*22.4,17.4,18]),edge:[[760.6,57,760.6,187,27],[794.2,57,794.2,187,27],[758.5,193,758.5,216,5],[797.5,193,797.5,216,5]],r:.95},perch:[[557,178,69],[1231,180,69],[503,433,62],[640,248,45],[1108,248,45]]},
- tenney:{cold:1,owl:1,streaks:[[678.4,462,516,5.6],[850.9,460,518,5.2],[976.1,516,570,5.6],[1142.7,510,602,8.2]],hearth:[[1022,382,255,46,0],[1015,488,235,30,1]],far:[360,505,850,44,3.0,1],n:'Tenney Park',mid:868,top:92,span:830,wide:[880,262,110],land:846,lamp:.95,hi:60,swim:[500,592],run:[[686,1.9],[690,1.7],[519,.96,1]],fly:3,fox:1,wild:1,smoke:[1021.7,223.3],fire:[[1022.2,385.5,13],[790.3,631.1,8,.9]],mist:[436,612],
+ tenney:{cold:1,lively:1,owl:1,streaks:[[678.4,462,516,5.6],[850.9,460,518,5.2],[976.1,516,570,5.6],[1142.7,510,602,8.2]],hearth:[[1022,382,255,46,0],[1015,488,235,30,1]],far:[360,505,850,44,3.0,1],n:'Tenney Park',mid:868,top:92,span:830,wide:[880,262,110],land:846,lamp:.95,hi:60,swim:[500,592],run:[[686,1.9],[690,1.7],[519,.96,1]],fly:3,fox:1,wild:1,smoke:[1021.7,223.3],fire:[[1022.2,385.5,13],[790.3,631.1,8,.9]],mist:[436,612],
   onIce:1,iceTo:600,strings:[[[548,338.8,1.72],[1264.5,339.2,1.68],28,38,[482,480]],[[468.3,326.2,2.98],[1264.5,339.2,1.68],28,46,[574,480]],[[1338.2,326.7,2.93],[548,338.8,1.72],28,46,[572,482]],[[468.3,326.2,2.98],[1338.2,326.7,2.93],26,60]],
   perch:[[624,580,91],[706,580,91],[468,323,54],[1338,323,54],[700,364,26],[846,362,26]]},
  thai:{sym:.7,n:'Thai Pavilion, Olbrich Gardens',mid:884,top:30,span:840,wide:[884,245,30],land:846,lamp:.75,fly:3},
@@ -64,7 +64,7 @@ void main(){vec4 m=texture(S,uv);vec2 q=uv*res;float cs=0.;float so=sh*smoothste
  vec2 d=lf>.5?vec2(sin(q.x*.16-T*(5.+7.*w)+q.y*.05)*.7,sin(q.x*.20-T*(5.+7.*w))*1.6)*(.5+w*1.8):vec2(sin(T*1.25+q.y*.045+q.x*.012)*1.5*gu+(n(q*.19+vec2(T*1.7,T*1.1))-.5)*2.6*gu,(n(q*.21+vec2(-T*1.3,T*1.9))-.5)*1.9*gu);
  vec4 c=pic(uv+d*s*px);c.rgb*=1.+(n(q*.23+T*1.6)-.5)*.10*gu*s*(1.-lf);float k=smoothstep(.03,.30,s);OUT(c*k)}`;
  const GF=`#version 300 es
-precision highp float;in vec2 uv;out vec4 o;uniform sampler2D F,S;uniform vec2 res,px;uniform vec4 fr,mr;uniform float T,w,ice,day,rain,wet,lamp,sh,cd;uniform vec3 sun;vec4 pic(vec2 p){return vec4(texture(F,fr.xy+clamp(p,0.,1.)*fr.zw).rgb,1.);}
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D F,S;uniform vec2 res,px;uniform vec4 fr,mr;uniform float T,w,ice,day,rain,wet,lamp,sh,cd,lv;uniform vec3 sun;vec4 pic(vec2 p){return vec4(texture(F,fr.xy+clamp(p,0.,1.)*fr.zw).rgb,1.);}
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 // a drop that opens a ring, seen at a slant
@@ -77,7 +77,11 @@ void main(){vec2 mp=mr.xy+uv*mr.zw;vec4 m=texture(S,mp);vec2 q=uv*res;float cs=0
 #define OUT(v) {o=so>.004?laid(v,cs,so):v;return;}
 float near=clamp((mp.y-.30)/.55,0.,1.);
  if(m.g>.42){if(ice>.5)OUT(vec4(0.))vec3 L=lie(mp,q,.75,2.0);vec2 P=L.xy;float z=L.z,a=(.20+w*.75)*mix(.7,1.35,near);float ph=P.y*1.45-T*1.9+n(vec2(P.x*.06,T*.4+P.y*.05))*6.;vec2 d=vec2(sin(ph)*.60+sin(P.y*.55+T*1.2+P.x*.04)*.80,sin(P.x*.11+P.y*.8+T*1.6)*.36)*a;
-  float r1=ring(P,34.,max(rain*.9,.035),rain>.02?.85:.30,.42),r2=rain>.02?ring(P+17.,15.,rain,1.25,.42):0.;d.y+=(r1+r2)*1.6;vec2 u=uv+d*px;if(texture(S,mr.xy+u*mr.zw).g<.40)u=uv;vec4 c=pic(u);
+  float r1=ring(P,34.,max(rain*.9,.035),rain>.02?.85:.30,.42),r2=rain>.02?ring(P+17.,15.,rain,1.25,.42):0.;d.y+=(r1+r2)*1.6;
+  // a lagoon with a breeze on it: three trains of small waves that cross, and gusts that run over them
+  float gst=0.,q1=0.,q2=0.,q3=0.;if(lv>.5){gst=(.62+w*1.1)*(.55+.95*smoothstep(.34,.74,n(vec2(P.x*.013-T*.17*cd,P.y*.035+T*.03))));float wb=n(vec2(P.x*.035-T*.12*cd,P.y*.10+T*.20))*5.;q1=P.y*.66-T*1.70+P.x*.030+wb;q2=P.y*1.22+P.x*.115-T*2.35+wb*.6;q3=P.y*1.02-P.x*.095-T*2.05;d+=vec2((cos(q2)-cos(q3))*.78,sin(q1)*1.95+(sin(q2)+sin(q3))*1.0)*gst*z;}
+  vec2 u=uv+d*px;if(texture(S,mr.xy+u*mr.zw).g<.40){u=uv+d*px*.35;if(texture(S,mr.xy+u*mr.zw).g<.40)u=uv;}vec4 c=pic(u);
+  if(lv>.5){float cr=cos(q1)*.55+(cos(q2)+cos(q3))*.30;vec3 sky=pic(vec2(uv.x,.36)).rgb;c.rgb=mix(c.rgb,sky,smoothstep(.42,1.05,cr)*(.16+.20*day)*min(gst,1.2));c.rgb*=1.+.075*cr*gst;float gz_=smoothstep(.62,1.,cr)*smoothstep(.70,.90,n(vec2(P.x*.21+T*.7,P.y*.8-T*1.1)));c.rgb+=sun*gz_*(.10+.34*day)*gst;}
   float g=smoothstep(.40,1.,cos(ph))*smoothstep(.72,.92,n(vec2(P.x*.17+T*.4,P.y*.9-T*.7)));c.rgb+=sun*g*(.08+.26*day);c.rgb*=1.+.030*cos(ph);c.rgb+=(r1*.16+r2*.16)*(.35+.65*day);float e=smoothstep(.42,.58,m.g);OUT(vec4(c.rgb*e,e))}
  if(m.a>.30&&m.a<.70){if(wet<.02&&rain<.01)OUT(vec4(0.))vec3 L=lie(mp,q,.7,1.8);vec2 P=L.xy;float r=rain>.01?ring(P,15.,rain*.9,1.5,.42)+ring(P+7.,9.,rain*.7,1.9,.42)*.7:0.;
   // the stones lie still; only what shines in them trembles
@@ -116,7 +120,7 @@ float near=clamp((mp.y-.30)/.55,0.,1.);
     for(let y=0;y<R;y++)for(let q=0;q<500;q++){let a=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)a+=s_[Math.max(0,Math.min(R-1,y+j))*500+Math.max(0,Math.min(499,q+i))];d[(y*500+q)*4]=Math.min(255,a/9/2.6*255)}
     gl.activeTexture(gl.TEXTURE1);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,500,R,0,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.uniform4f(u('mr'),...rect);this.any=true},
    look(sheet,box){gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);gl.uniform4f(u('fr'),...box)},
-   draw(T,o){if(gl.isContextLost())return;gl.uniform2f(u('res'),size[0]/o.d,size[1]/o.d);gl.uniform2f(u('px'),o.d/size[0],o.d/size[1]);for(const[k,v]of[['T',T%3600],['w',o.wind],['ice',o.ice?1:0],['day',o.day],['rain',o.rain],['wet',o.wet||0],['lamp',o.lamp||0],['sh',o.shade||0],['cd',o.dir||1]])gl.uniform1f(u(k),v);gl.uniform3f(u('sun'),...o.sun.map(v=>v/255));gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3)},free(){gl.getExtension('WEBGL_lose_context')?.loseContext()}}}
+   draw(T,o){if(gl.isContextLost())return;gl.uniform2f(u('res'),size[0]/o.d,size[1]/o.d);gl.uniform2f(u('px'),o.d/size[0],o.d/size[1]);for(const[k,v]of[['T',T%3600],['w',o.wind],['ice',o.ice?1:0],['day',o.day],['rain',o.rain],['wet',o.wet||0],['lamp',o.lamp||0],['sh',o.shade||0],['cd',o.dir||1],['lv',o.lv||0]])gl.uniform1f(u(k),v);gl.uniform3f(u('sun'),...o.sun.map(v=>v/255));gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3)},free(){gl.getExtension('WEBGL_lose_context')?.loseContext()}}}
  const ID=__TAGS__;
  // What a tap says. Only what is known for sure.
  const W_={

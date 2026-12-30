@@ -1,1 +1,1 @@
-install hushed first putL wallset tour report
+install hushed first putL wallset tour report only:bascom only:tenney
