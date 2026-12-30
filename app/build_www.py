@@ -2,11 +2,11 @@ import json,re,shutil,os,glob
 S='/home/claude/madison/src5/';A='/home/claude/madison/app/';O=A+'www/';rd=lambda p:open(p).read()
 pl={'far':[146,166],'water':305.2};os.makedirs(O+'img',exist_ok=True);os.makedirs(O+'fonts',exist_ok=True)
 TAGS=re.search(r"TAGS=(\[.*?\])",rd('/home/claude/b3d/spotkit.py')).group(1).replace("'",'"')
-base='\n'.join(rd(S+f) for f in ['times.js','base.js','wild.js','life.js','water.js','stars.js','scene.js']).replace('__PLATE__',json.dumps(pl,separators=(',',':')))
+base='\n'.join(rd(S+f) for f in ['times.js','base.js','wild.js','life.js','water.js','stars.js','scene.js']).replace('__PLATE__',json.dumps(pl,separators=(',',':'))).replace('/*ALIVE*/',rd(A+'js/alive.js'))
 f=rd(S+'faith.js');em=f[f.index('let emN=0;'):f.index("const fcss=")]
 bg=rd(S+'background.js');bg=bg[:bg.index("const NAME={fajr:'Fajr'")]
 core=rd(A+'js/core.js').replace('//BACKGROUND',bg)
-common="'use strict';\n"+rd(A+'js/spots.js').replace('__TAGS__',TAGS)+'\n'+base+'\n'+rd(A+'js/garble.js').replace("if(typeof module!=='undefined')module.exports=garble;",'')+core+em+rd(A+'js/skytip.js')
+common="'use strict';\n"+rd(A+'js/alive_data.js')+rd(A+'js/spots.js').replace('__TAGS__',TAGS)+'\n'+base+'\n'+rd(A+'js/garble.js').replace("if(typeof module!=='undefined')module.exports=garble;",'')+core+em+rd(A+'js/skytip.js')
 import sys;sys.path.insert(0,A+'android');import wxicons as WI
 ICONS='const WXI='+json.dumps({k:{m:WI.moving(k,m) for m in 'ld'} for k in WI.KINDS})+';\n'
 open(O+'app.js','w').write('(()=>{'+common+ICONS+rd(A+'js/ui.js')+'})();');open(O+'engine.js','w').write('(()=>{'+common+rd(A+'js/engine.js')+'})();');open(O+'wall.js','w').write('(()=>{'+common+rd(A+'js/wall.js')+'})();')
