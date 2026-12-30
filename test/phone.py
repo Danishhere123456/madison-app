@@ -484,11 +484,14 @@ def picker():
 def tour():
     """All ten places in the widget, one after another, from early afternoon into the night."""
     w,h=WH;d=sh('date -d "@$(( $(date +%s) + 86400 ))" +%Y-%m-%d').strip();sh('svc power stayon true; settings put global auto_time 0; settings put system screen_off_timeout 1800000');sett()
-    for _ in range(4):sh(f'input swipe {int(w*.2)} {int(h*.225)} {int(w*.95)} {int(h*.225)} 200');time.sleep(.6)
+    for _ in range(4):
+        for _ in range(3):sh(f'input swipe {int(w*.2)} {int(h*.225)} {int(w*.95)} {int(h*.225)} 260');time.sleep(1.2)
+        tap(w*.14,h*.225);time.sleep(3)
+        if bag_()[0]=='skyline':break
     T=['13:30','14:20','15:10','15:50','16:18','16:36','16:52','17:12','18:30','20:40'];seen=[]
     for k,t in enumerate(T):
         if k:sett()
-        say(sh(f'date $(date -d "{d} {t}:00" +%m%d%H%M%Y.%S)').strip());x=w*(.12 if k==0 else .84);tap(x,h*.225);time.sleep(3);i=bag_()[0]
+        say(sh(f'date $(date -d "{d} {t}:00" +%m%d%H%M%Y.%S)').strip());k and tap(w*.84,h*.225);time.sleep(3);i=bag_()[0]
         if i in seen:tap(w*.92,h*.225);time.sleep(3);i=bag_()[0]
         seen.append(i);home();swipe(1);time.sleep(26);shot(f'tour_{k}_{i}');films(f'{i} at {t}')
         if k in(2,4,6):sh('logcat -c');jank('swipes over '+i,lambda:(slow(1,1500),time.sleep(2),slow(-1,1500),time.sleep(2),slow(1,250),time.sleep(2),slow(-1,250),time.sleep(2)))
