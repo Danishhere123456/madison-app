@@ -112,9 +112,11 @@ def car(s,x,y,z,c,rot=0,k=1.):# a parked car with rounded sides, no badge
     turn(body,s.SM,x,y,z,rot,k);turn(dark,s.V,x,y,z,rot,k);turn(gl,s.SM,x,y,z,rot,k)
 OPEN=False
 exec(open('/home/claude/b3d/fronts_scenes.py').read())
+exec(open('/home/claude/b3d/finer.py').read())
+exec(open('/home/claude/b3d/remade.py').read())
 if __name__=='__main__':
     import json
     name,season,spp,scale,out=sys.argv[1],sys.argv[2],int(sys.argv[3]),float(sys.argv[4]),sys.argv[5];WET='wet' in sys.argv;OPEN='open' in sys.argv;APP='design' not in sys.argv;S.q=season;S.sc=scale;S.late=[];S.street=name=='state';start(season,scale,*FIRST.get(name,(9,80)));FRONT[name]();r=bpy.context.scene.render;r.use_border=True;r.use_crop_to_border=True
-    if APP or name in('terrace','skyline'):rows=500 if name in('terrace','skyline') else 846;r.border_min_x=0;r.border_max_x=1;r.border_min_y=1-(144+rows)/990;r.border_max_y=1-144/990
+    if APP or name in('terrace','skyline','hill'):rows=500 if name in('terrace','skyline','hill') else 846;r.border_min_x=0;r.border_max_x=1;r.border_min_y=1-(144+rows)/990;r.border_max_y=1-144/990
     else:a,b=CROP[name];r.border_min_x=a/1500;r.border_max_x=b/1500;r.border_min_y=0;r.border_max_y=1
     json.dump(POS,open(out[:-4]+'.json','w'));bpy.context.scene.view_layers[0].use_pass_z=True;finish(out,spp)
