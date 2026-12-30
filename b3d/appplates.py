@@ -13,6 +13,10 @@ def carry(v,k,s1=4,s2=40):# colour carried on past the outline, so no rim shows
     f=f.reshape(v.shape)/np.maximum(n,1e-3);f2=f2.reshape(v.shape)/np.maximum(n2,1e-4);return np.where(k>0,v,np.clip(np.where(n>.02,f,f2),0,1))
 def run(f,O):
     os.makedirs(O,exist_ok=True);n=os.path.basename(f)[:-4];wet=n.endswith('_wet');n=n[:-4] if wet else n;name,season=n.rsplit('_',1);P,al=clean(f);a=np.clip(al,0,1);k=(a>.35).astype(np.float32);H,W=a.shape;tot=0
+    if name=='bascom':# the court lies in the shade of the elms behind us: the eye goes to the lit stone
+        y_=np.clip((np.arange(H)/(W/1500)-690)/150,0,1)[:,None,None]
+        for g in P:
+            if g!='lamp':P[g]=P[g]*(1-.34*y_**1.2).astype(np.float32)
     for g in(('sky','lamp') if wet else MX):
         v=np.maximum(P[g],0)/np.maximum(a,1e-3)[...,None];v[a<.02]=0;v=np.sqrt(np.clip(v/MX[g],0,1)).astype(np.float32)
         if g!='lamp':v=np.clip(v+.35*(v-cv2.GaussianBlur(v,(0,0),.8)),0,1)

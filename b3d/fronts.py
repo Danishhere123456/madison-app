@@ -114,6 +114,7 @@ OPEN=False
 exec(open('/home/claude/b3d/fronts_scenes.py').read())
 exec(open('/home/claude/b3d/finer.py').read())
 exec(open('/home/claude/b3d/remade.py').read())
+exec(open('/home/claude/b3d/bascom3.py').read())
 if __name__=='__main__':
     import json
     name,season,spp,scale,out=sys.argv[1],sys.argv[2],int(sys.argv[3]),float(sys.argv[4]),sys.argv[5];WET='wet' in sys.argv;OPEN='open' in sys.argv;APP='design' not in sys.argv;S.q=season;S.sc=scale;S.late=[];S.street=name=='state';start(season,scale,*FIRST.get(name,(9,80)));FRONT[name]();r=bpy.context.scene.render;r.use_border=True;r.use_crop_to_border=True
