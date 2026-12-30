@@ -1,9 +1,1 @@
-bascom winter
-bascom snow
-bascom fall
-bascom summer
-bascom spring
-bascom winter wet
-bascom fall wet
-bascom summer wet
-bascom spring wet
+tenney snow open

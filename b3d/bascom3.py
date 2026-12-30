@@ -229,7 +229,7 @@ def bascom_front():
     for o in out:
         if o.data.materials[0].name.split('.')[0] in('LT','LB'):o.lightgroup='lamp'
     for i_,xc,z,w,h,y in WLIT:
-        if i_==HALL[0] and abs(xc)>9.5 and not 9<xc<13:q=[(S.pu+f*a/b,S.yh-144-(ZT+k-S.h)*f/b) for e in(-1,1) for a,b in(W(xc+e*w/2,y),) for k in(z,z+h)];u=[p_[0] for p_ in q];v=[p_[1] for p_ in q];POS.setdefault('win',[]).append([round(min(u),1),round(min(v),1),round(max(u)-min(u),1),round(max(v)-min(v),1)])
+        if i_==HALL[0] and abs(xc)>9.5 and not 9<xc<17:q=[(S.pu+f*a/b,S.yh-144-(ZT+k-S.h)*f/b) for e in(-1,1) for a,b in(W(xc+e*w/2,y),) for k in(z,z+h)];u=[p_[0] for p_ in q];v=[p_[1] for p_ in q];POS.setdefault('win',[]).append([round(min(u),1),round(min(v),1),round(max(u)-min(u),1),round(max(v)-min(v),1)])
     pos('flag',*W(0,9.7),ZT+35.9,1.);S.pole=(*W(0,9.7),ZT)
     for a,b,y,z1,z0 in BNR:
         for q in(a,b):
