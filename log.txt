@@ -1,0 +1,306 @@
+--- install 22:47:16
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 4387 ms
+
+14
+Physical size: 1080x2400
+Physical density: 420
+    versionName=113.0.5672.136
+
+--- hushed 22:47:30
+prepared: <?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="test" value="true" /><string name="done">{&quot;2027-01-01&quot;:{&quot;fajr&quot;:1,&quot;dhuhr&quot;:1,&quot;asr&quot;:1,&quot;maghrib&quot;:1,&quot;isha&quot;:1},&quot;2027-01-02&quot;:{&quot;fajr&quot;:1,&quot;dhuhr&quot;:1,&quot;asr&quot;:1,&quot;maghrib&quot;:1,&quot;isha&quot;:1},&quot;2027-01-03&quot;:{&quot;fajr&quot;:1,&quot;dhuhr&quot;:1,&quot;asr&quot;:1,&quot;maghrib&quot;:1,&quot;isha&quot;:1}}</string><string name="wallMode">frame</string><string name="wallPages">blind</string><string name="spotEvery">2</string><string name="spotBag">{&quot;id&quot;:&quot;hill&quot;,&quot;left&quot;:[&quot;gym&quot;,&quot;bascom&quot;],&quot;till&quot;:1798850251000}</string><int name="wallN" value="3" /><int name="wallP" value="2" /><string name="wallFrame">{&quot;for&quot;:&quot;ViewWidget&quot;,&quot;x&quot;:40,&quot;y&quot;:300,&quot;w&quot;:900,&quot;h&quot;:500,&quot;page&quot;:0}</string></map>
+
+--- first 22:47:31
+Starting: Intent { cmp=com.danish.madison/.Main }
+Status: ok
+LaunchState: COLD
+Activity: com.danish.madison/.Main
+TotalTime: 4246
+WaitTime: 4263
+Complete
+
+alive True
+alive True
+01-01 16:47:34.119  3407  3407 W ziparchive: Unable to open '/data/app/~~L7mD6yOmiwQv46icobc_0g==/com.danish.madison-EtOnTsBEb3fOVlD9Ih6BuQ==/base.dm': No such file or directory
+01-01 16:47:34.119  3407  3407 W ziparchive: Unable to open '/data/app/~~L7mD6yOmiwQv46icobc_0g==/com.danish.madison-EtOnTsBEb3fOVlD9Ih6BuQ==/base.dm': No such file or directory
+01-01 16:47:34.125  3407  3407 D nativeloader: Configuring clns-6 for other apk /data/app/~~L7mD6yOmiwQv46icobc_0g==/com.danish.madison-EtOnTsBEb3fOVlD9Ih6BuQ==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~L7mD6yOmiwQv46icobc_0g==/com.danish.madison-EtOnTsBEb3fOVlD9Ih6BuQ==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.danish.madison
+01-01 16:47:34.139  3407  3407 V GraphicsEnvironment: ANGLE GameManagerService for com.danish.madison: false
+01-01 16:47:34.140  3407  3407 V GraphicsEnvironment: com.danish.madison is not listed in per-application setting
+01-01 16:47:34.187  1129  1182 I Launcher.IconCache: Database bulk icon loading failed, using fallback bulk icon loading for: ComponentInfo{com.danish.madison/com.danish.madison.Main}
+01-01 16:47:34.204  1759  3334 W earchbox:search: Long monitor contention with owner ThreadPoolForeg (3376) at void org.chromium.net.X509Util.ensureInitialized()(PG:3) waiters=0 in void org.chromium.net.X509Util.ensureInitialized() for 306ms
+01-01 16:47:34.707   524  1242 D CoreBackPreview: Window{4d034fc u0 Splash Screen com.danish.madison}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8db29e1, mPriority=0, mIsAnimationCallback=false}
+01-01 16:47:35.011  3407  3407 W .danish.madison: Entry not found
+01-01 16:47:35.087  3407  3460 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.danish.madison/app_webview/variations_seed_new"
+01-01 16:47:35.087  3407  3460 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.danish.madison/app_webview/variations_seed"
+01-01 16:47:35.295   524   543 V WindowManager: Sent Transition #8 createdAt=01-01 16:47:33.432 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.danish.madison/.Main } baseActivity=ComponentInfo{com.danish.madison/com.danish.madison.Main} topActivity=ComponentInfo{com.danish.madison/com.danish.madison.Main} origActivity=null realActivity=ComponentInfo{com.danish.madison/com.danish.madison.Main} numActivities=1 lastActiveTime=53187 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{86133af Task{1070511 #8 type=standard A=10192:com.danish.madison}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{77c83bc com.danish.madison.Main} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+01-01 16:47:35.298   524   543 V WindowManager:     info={id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{86133af Task{1070511 #8 type=standard A=10192:com.danish.madison}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x4254f92 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{f8f8f45 Task{71dfa53 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xfdae2dc sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+01-01 16:47:36.269   524   554 I ActivityManager: Start proc 3493:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.danish.madison/org.chromium.content.app.SandboxedProcessService0:0}
+01-01 16:47:36.471   524  2391 D ConnectivityService: requestNetwork for uid/pid:10192/3407 activeRequest: null callbackRequest: 81 [NetworkRequest [ REQUEST id=82, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.danish.madison UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+01-01 16:47:36.472   524   765 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=82, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.danish.madison UnderlyingNetworks: Null] ]
+01-01 16:47:36.472   524   765 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=82, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.danish.madison UnderlyingNetworks: Null] ]
+01-01 16:47:36.472   524   765 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=82, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.danish.madison UnderlyingNetworks: Null] ]
+01-01 16:47:36.474   524   765 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=82, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.danish.madison UnderlyingNetworks: Null] ]
+01-01 16:47:36.761   524   554 I ActivityManager: Start proc 3574:com.google.android.webview:webview_apk/u0a134 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+01-01 16:47:36.764  3493  3493 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+01-01 16:47:36.867   524  1739 D CoreBackPreview: Window{6f30ad u0 com.danish.madison/com.danish.madison.Main}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8a8ef9, mPriority=0, mIsAnimationCallback=false}
+01-01 16:47:37.640   524   543 W ziparchive: Unable to open '/data/app/~~L7mD6yOmiwQv46icobc_0g==/com.danish.madison-EtOnTsBEb3fOVlD9Ih6BuQ==/base.dm': No such file or directory
+01-01 16:47:37.696   524   543 I ActivityTaskManager: Displayed com.danish.madison/.Main for user 0: +4s246ms
+01-01 16:47:37.935   524   919 I ImeTracker: com.danish.madison:312bd675: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-01 16:47:37.939   524   919 I ImeTracker: com.danish.madison:312bd675: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-01 16:47:38.111  1550  1550 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.danish.madison fieldId=0 fieldName=null extras=null}, false)
+01-01 16:47:38.640   524  1242 W InputManager-JNI: Input channel object '4d034fc Splash Screen com.danish.madison (client)' was disposed without first being removed with the input manager!
+01-01 16:47:38.643   524  1882 D CoreBackPreview: Window{4d034fc u0 Splash Screen com.danish.madison EXITING}: Setting back callback null
+01-01 16:47:39.454  3574  3720 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:48)
+01-01 16:47:45.101  3407  3418 I .danish.madison: Background concurrent copying GC freed 70886(3486KB) AllocSpace objects, 51(2164KB) LOS objects, 49% free, 3247KB/6495KB, paused 32us,13us total 214.234ms
+01-01 16:47:47.786  1402  1521 W .gms.persistent: Verification of void org.chromium.net.impl.CronetLibraryLoader.b() took 551.447ms (54.40 bytecodes/s) (1840B approximate peak alloc)
+01-01 16:47:49.304  1640  1640 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.danish.madison], userId:[0], reason:[package is added.].
+01-01 16:47:49.860  1640  1640 I AiAiEcho: AppFetcherImpl onPackageChanged com.danish.madison.
+01-01 16:47:49.861  1640  2958 I AiAiEcho: AppIndexer Package:[com.danish.madison] UserProfile:[0] Enabled:[true].
+01-01 16:47:49.861  1640  2958 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.danish.madison], userId:[0], reason:[package is updated.].
+01-01 16:47:51.322  3552  4093 W id.gms.unstable: Verification of org.chromium.net.RequestFinishedInfo$Metrics it.getMetrics() took 297.639ms (10.08 bytecodes/s) (1368B approximate peak alloc)
+01-01 16:47:56.533  1485  3774 I BlockstoreStorage: Clearing Blockstore Data for package com.danish.madison [CONTEXT service_id=258 ]
+01-01 16:47:56.878  1402  4575 I FontLog : Package com.danish.madison has no metadata [CONTEXT service_id=132 ]
+01-01 16:48:00.966  3407  3407 I chromium: [INFO:CONSOLE(1395)] "Madison: a slow phone, 1350 ms a picture", source: https://appassets.androidplatform.net/www/app.js (1395)
+
+--- putL 22:48:02
+pressing Add Madison Ten places, one after another, on one page (540, 1668, [73, 1601, 1008, 1735])
+Long placed 1
+last error noted by the app: None
+--- wallset 22:49:56
+Starting: Intent { act=android.service.wallpaper.CHANGE_LIVE_WALLPAPER (has extras) }
+
+page ['Navigate up', 'Preview', 'Settings…', 'Madison, live', 'Set wallpaper']
+page ['Set wallpaper', 'Home screen', 'Home screen and lock screen']
+page ['Fri, Jan 1', 'Gmail', 'Photos', 'YouTube', 'Home', 'Phone', 'Messages', 'Chrome', 'Madison', 'Search', 'Google app', 'Voice search', 'Google Lens']
+is the wallpaper: True
+mDefaultWallpaperComponent=null
+mImageWallpaper=ComponentInfo{com.android.systemui/com.android.systemui.wallpapers.ImageWallpaper}
+System wallpaper state:
+ User 0: id=2: mWhich=3: mSystemWasBoth=false
+ Display state:
+  displayId=0
+  mWidth=4800  mHeight=2400
+  mPadding=Rect(0, 0 - 0, 0)
+  mCropHint=Rect(0, 0 - 0, 0)
+  mName=
+  mAllowBackup=true
+  mWallpaperComponent=ComponentInfo{com.danish.madison/com.danish.madison.Wall}
+  mWallpaperDimAmount=0.0
+  isColorExtracted=false
+  mUidToDimAmount:
+  Wallpaper connection com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection@bb9bbf1:
+    mInfo.component=ComponentInfo{com.danish.madison/com.danish.madison.Wall}
+     mDisplayId=0
+     mToken=android.os.Binder@c080544
+     mEngine=android.service.wallpaper.IWallpaperEngine$Stub$Proxy@a727d08
+    mService=android.service.wallpaper.IWallpaperService$Stub$Proxy@107dca1
+    mLastDiedTime=-252497
+Lock wallpaper state:
+Fallback wallpaper state:
+ User 0: id=1: mWhich=1: mSystemWasBoth=false
+ Display state:
+  displayId=0
+  mWidth=4800  mHeight=2400
+  mPadding=Rect(0, 0 - 0, 0)
+  mCropHint=Rect(0, 0 - 0, 0)
+  mName=
+  mAllowBackup=false
+  mWallpaperComponent=ComponentInfo{com.android.systemui/com.android.systemui.wallpapers.ImageWallpaper}
+  mWallpaperDimAmount=0.0
+  isColorExtracted=false
+  mUidToDimAmount:
+  Wallpaper connection com.android.server.wallpaper.WallpaperManagerService$WallpaperConnection@f6eb264:
+    mService=android.service.wallpaper.IWallpaperService$Stub$Proxy@a762e7b
+    mLastDiedTime=-252497
+mIsLockscreenLiveWallpaperEnabled=false
+
+--- tour 22:51:27
+Sat Jan  2 13:30:00 CST 2027
+skyline at 13:30 I Madison : film: 2.3 pictures a second, 58.3 ms each, slowest 235, gap 86, shown after 3
+   I Madison : film: 2.2 pictures a second, 50.4 ms each, slowest 135, gap 100, shown after 3
+   I Madison : film: 1.7 pictures a second, 53.7 ms each, slowest 111, gap 100, shown after 5
+   I Madison : film: 1.7 pictures a second, 69.3 ms each, slowest 327, gap 100, shown after 3
+   I Madison : film: 2.1 pictures a second, 39.9 ms each, slowest 108, gap 100, shown after 3
+   I Madison : film: 2.2 pictures a second, 49.7 ms each, slowest 122, gap 100, shown after 15
+   
+Sat Jan  2 14:20:00 CST 2027
+terrace at 14:20 I Madison : film: 2.9 pictures a second, 34.3 ms each, slowest 118, gap 100, shown after 4
+   I Madison : film: 3.5 pictures a second, 38.6 ms each, slowest 86, gap 100, shown after 2
+   I Madison : film: 2.4 pictures a second, 33.4 ms each, slowest 61, gap 100, shown after 3
+   I Madison : film: 2.6 pictures a second, 56.3 ms each, slowest 285, gap 100, shown after 3
+   I Madison : film: 2.7 pictures a second, 33.5 ms each, slowest 81, gap 100, shown after 20
+   I Madison : film: 2.4 pictures a second, 50.0 ms each, slowest 96, gap 100, shown after 4
+   
+Sat Jan  2 15:10:00 CST 2027
+bascom at 15:10 I Madison : film: 0.5 pictures a second, 74.0 ms each, slowest 91, gap 100, shown after 7
+   I Madison : film: 1.6 pictures a second, 31.7 ms each, slowest 54, gap 100, shown after 3
+   I Madison : film: 2.5 pictures a second, 35.7 ms each, slowest 72, gap 100, shown after 6
+   I Madison : film: 2.7 pictures a second, 31.4 ms each, slowest 78, gap 100, shown after 4
+   I Madison : film: 2.5 pictures a second, 27.0 ms each, slowest 58, gap 100, shown after 3
+   I Madison : film: 2.7 pictures a second, 30.2 ms each, slowest 50, gap 100, shown after 6
+   
+swipes over bascom com.google.android.apps.nexuslauncher Total frames rendered: 99 / Janky frames: 96 (96.97%) / 50th percentile: 129ms / 90th percentile: 300ms
+Sat Jan  2 15:50:00 CST 2027
+state at 15:50 I Madison : film: 2.1 pictures a second, 58.2 ms each, slowest 112, gap 100, shown after 5
+   I Madison : film: 2.2 pictures a second, 44.0 ms each, slowest 74, gap 100, shown after 14
+   I Madison : film: 1.9 pictures a second, 36.9 ms each, slowest 75, gap 100, shown after 27
+   I Madison : film: 1.5 pictures a second, 116.1 ms each, slowest 622, gap 100, shown after 3
+   I Madison : film: 1.9 pictures a second, 37.4 ms each, slowest 73, gap 100, shown after 4
+   I Madison : film: 1.9 pictures a second, 52.8 ms each, slowest 127, gap 100, shown after 7
+   
+Sat Jan  2 16:18:00 CST 2027
+tenney at 16:18 I Madison : film: 2.3 pictures a second, 48.8 ms each, slowest 130, gap 100, shown after 2
+   I Madison : film: 1.7 pictures a second, 46.0 ms each, slowest 97, gap 100, shown after 9
+   I Madison : film: 1.6 pictures a second, 122.4 ms each, slowest 615, gap 100, shown after 10
+   I Madison : film: 2.0 pictures a second, 36.4 ms each, slowest 72, gap 100, shown after 14
+   I Madison : film: 1.5 pictures a second, 34.7 ms each, slowest 53, gap 100, shown after 5
+   I Madison : film: 1.7 pictures a second, 84.0 ms each, slowest 132, gap 100, shown after 12
+   
+Sat Jan  2 16:36:00 CST 2027
+thai at 16:36 I Madison : film: 1.7 pictures a second, 41.3 ms each, slowest 78, gap 100, shown after 2
+   I Madison : film: 2.3 pictures a second, 102.7 ms each, slowest 651, gap 100, shown after 12
+   I Madison : film: 2.4 pictures a second, 44.4 ms each, slowest 119, gap 100, shown after 19
+   I Madison : film: 2.1 pictures a second, 27.6 ms each, slowest 49, gap 100, shown after 7
+   I Madison : film: 2.2 pictures a second, 36.7 ms each, slowest 75, gap 100, shown after 3
+   I Madison : film: 2.2 pictures a second, 29.2 ms each, slowest 60, gap 100, shown after 7
+   
+swipes over thai com.google.android.apps.nexuslauncher Total frames rendered: 96 / Janky frames: 94 (97.92%) / 50th percentile: 150ms / 90th percentile: 350ms
+Sat Jan  2 16:52:00 CST 2027
+allen at 16:52 I Madison : film: 2.5 pictures a second, 40.6 ms each, slowest 98, gap 100, shown after 17
+   I Madison : film: 2.0 pictures a second, 35.9 ms each, slowest 61, gap 100, shown after 29
+   I Madison : film: 1.5 pictures a second, 46.3 ms each, slowest 80, gap 100, shown after 37
+   I Madison : film: 1.3 pictures a second, 103.2 ms each, slowest 517, gap 100, shown after 4
+   I Madison : film: 1.6 pictures a second, 34.3 ms each, slowest 66, gap 100, shown after 6
+   I Madison : film: 1.2 pictures a second, 134.0 ms each, slowest 510, gap 100, shown after 3
+   
+Sat Jan  2 17:12:00 CST 2027
+randall at 17:12 I Madison : film: 2.4 pictures a second, 53.0 ms each, slowest 122, gap 100, shown after 2
+   I Madison : film: 2.0 pictures a second, 66.0 ms each, slowest 157, gap 100, shown after 26
+   I Madison : film: 1.2 pictures a second, 61.6 ms each, slowest 108, gap 100, shown after 3
+   I Madison : film: 1.4 pictures a second, 43.5 ms each, slowest 71, gap 100, shown after 9
+   I Madison : film: 1.3 pictures a second, 62.7 ms each, slowest 111, gap 100, shown after 3
+   I Madison : film: 1.3 pictures a second, 138.8 ms each, slowest 361, gap 100, shown after 38
+   
+Sat Jan  2 18:30:00 CST 2027
+hill at 18:30 I Madison : film: 2.0 pictures a second, 61.7 ms each, slowest 175, gap 100, shown after 34
+   I Madison : film: 3.4 pictures a second, 64.9 ms each, slowest 176, gap 100, shown after 8
+   I Madison : film: 2.7 pictures a second, 80.6 ms each, slowest 443, gap 100, shown after 3
+   I Madison : film: 2.5 pictures a second, 23.3 ms each, slowest 60, gap 100, shown after 7
+   I Madison : film: 2.2 pictures a second, 29.3 ms each, slowest 60, gap 100, shown after 2
+   I Madison : film: 2.0 pictures a second, 68.6 ms each, slowest 351, gap 80, shown after 3
+   
+swipes over hill com.google.android.apps.nexuslauncher Total frames rendered: 100 / Janky frames: 97 (97.00%) / 50th percentile: 121ms / 90th percentile: 250ms
+Sat Jan  2 20:40:00 CST 2027
+gym at 20:40 I Madison : film: 2.9 pictures a second, 91.1 ms each, slowest 420, gap 100, shown after 30
+   I Madison : film: 2.9 pictures a second, 53.1 ms each, slowest 124, gap 100, shown after 2
+   I Madison : film: 2.0 pictures a second, 32.8 ms each, slowest 95, gap 100, shown after 11
+   I Madison : film: 2.0 pictures a second, 25.8 ms each, slowest 56, gap 100, shown after 6
+   I Madison : film: 2.2 pictures a second, 30.5 ms each, slowest 57, gap 100, shown after 9
+   I Madison : film: 1.9 pictures a second, 37.6 ms each, slowest 101, gap 100, shown after 6
+   
+film running: com.danish.madison 3407 61.1%, ndboxedProcessService0:0 3493 1.9%
+all ['skyline', 'terrace', 'bascom', 'state', 'tenney', 'thai', 'allen', 'randall', 'hill', 'gym'] error None
+--- report 23:07:16
+no pulse: None
+--- main thread at the ANR: none
+last error noted by the app: None
+  Native Heap    35771    35696        0        0    38980    48844    36492     8647
+        TOTAL   116444    58164     9864        0   296588    56181    40177    12299
+           Java Heap:     2616                          36952
+         Native Heap:    35696                          38980
+            Graphics:        0                              0
+           TOTAL PSS:   116444            TOTAL RSS:   296588      TOTAL SWAP (KB):        0
+
+vityManager(  524): sync unfroze 1774 com.google.android.youtube for 3
+17:12:00.244 I/Madison ( 3407): place: asking [network, fused], known Location[fused 39.243243,-123.141901 hAcc=2000.0 et=+11m25s34ms]
+17:12:00.834 I/Madison ( 3407): film: 1.6 pictures a second, 53.9 ms each, slowest 112, gap 100, shown after 17
+17:12:05.020 I/Madison ( 3407): film: 1.0 pictures a second, 71.0 ms each, slowest 158, gap 100, shown after 13
+17:12:27.088 I/Madison ( 3407): film: 0.9 pictures a second, 47.5 ms each, slowest 116, gap 100, shown after 2
+17:12:31.619 I/Madison ( 3407): film: 2.4 pictures a second, 53.0 ms each, slowest 122, gap 100, shown after 2
+17:12:36.044 I/Madison ( 3407): film: 2.0 pictures a second, 66.0 ms each, slowest 157, gap 100, shown after 26
+17:12:40.246 I/Madison ( 3407): film: 1.2 pictures a second, 61.6 ms each, slowest 108, gap 100, shown after 3
+17:12:44.601 I/Madison ( 3407): film: 1.4 pictures a second, 43.5 ms each, slowest 71, gap 100, shown after 9
+17:12:49.136 I/Madison ( 3407): film: 1.3 pictures a second, 62.7 ms each, slowest 111, gap 100, shown after 3
+17:12:53.842 I/Madison ( 3407): film: 1.3 pictures a second, 138.8 ms each, slowest 361, gap 100, shown after 38
+18:30:00.048 D/ActivityManager(  524): sync unfroze 8539 com.android.settings for 10
+18:30:00.081 D/ActivityManager(  524): sync unfroze 7776 com.google.android.apps.messaging for 3
+18:30:00.091 D/ActivityManager(  524): sync unfroze 7606 com.google.android.apps.wellbeing for 3
+18:30:00.221 D/ActivityManager(  524): sync unfroze 7789 com.google.android.contacts for 3
+18:30:00.409 D/ActivityManager(  524): sync unfroze 4127 com.google.android.gm for 3
+18:30:00.412 D/ActivityManager(  524): sync unfroze 8197 com.google.android.gms.unstable for 10
+18:30:00.484 D/ActivityManager(  524): sync unfroze 845 com.google.android.permissioncontroller for 3
+18:30:00.504 D/ActivityManager(  524): sync unfroze 4076 com.google.android.rkpdapp for 3
+18:30:00.512 D/ActivityManager(  524): sync unfroze 2622 com.google.android.tts for 3
+18:30:00.534 D/ActivityManager(  524): sync unfroze 1774 com.google.android.youtube for 3
+18:30:01.008 I/Madison ( 3407): film: 1.4 pictures a second, 97.3 ms each, slowest 426, gap 100, shown after 2
+18:30:01.071 I/Madison ( 3407): place: asking [network, fused], known Location[fused 39.243243,-123.141901 hAcc=2000.0 et=+11m25s34ms]
+18:30:43.912 I/Madison ( 3407): film: 2.0 pictures a second, 61.7 ms each, slowest 175, gap 100, shown after 34
+18:30:47.129 D/ActivityManager(  524): sync unfroze 8895 com.google.process.gservices for 7
+18:30:47.993 I/Madison ( 3407): film: 3.4 pictures a second, 64.9 ms each, slowest 176, gap 100, shown after 8
+18:30:52.021 I/Madison ( 3407): film: 2.7 pictures a second, 80.6 ms each, slowest 443, gap 100, shown after 3
+18:30:56.041 I/Madison ( 3407): film: 2.5 pictures a second, 23.3 ms each, slowest 60, gap 100, shown after 7
+18:31:00.561 I/Madison ( 3407): film: 2.2 pictures a second, 29.3 ms each, slowest 60, gap 100, shown after 2
+18:31:05.074 I/Madison ( 3407): film: 2.0 pictures a second, 68.6 ms each, slowest 351, gap 80, shown after 3
+18:31:08.118 D/ActivityManager(  524): sync unfroze 8584 com.android.chrome for 19
+18:31:08.118 D/ActivityManager(  524): sync unfroze 7776 com.google.android.apps.messaging for 19
+18:31:08.118 D/ActivityManager(  524): sync unfroze 7789 com.google.android.contacts for 19
+18:31:08.118 D/ActivityManager(  524): sync unfroze 8597 com.google.android.deskclock for 19
+18:31:08.118 D/ActivityManager(  524): sync unfroze 4127 com.google.android.gm for 19
+18:31:08.118 D/ActivityManager(  524): sync unfroze 845 com.google.android.permissioncontroller for 19
+18:31:08.119 D/ActivityManager(  524): sync unfroze 4076 com.google.android.rkpdapp for 19
+18:31:08.119 D/ActivityManager(  524): sync unfroze 2622 com.google.android.tts for 19
+18:31:08.125 D/ActivityManager(  524): sync unfroze 1774 com.google.android.youtube for 19
+18:31:08.125 D/ActivityManager(  524): sync unfroze 7606 com.google.android.apps.wellbeing for 19
+18:31:08.125 D/ActivityManager(  524): sync unfroze 8849 com.google.android.apps.youtube.music for 19
+18:31:08.125 D/ActivityManager(  524): sync unfroze 8539 com.android.settings for 19
+18:31:08.126 D/ActivityManager(  524): sync unfroze 7623 com.google.android.dialer for 19
+18:31:08.126 D/ActivityManager(  524): sync unfroze 9101 com.google.android.configupdater for 19
+18:31:08.126 D/ActivityManager(  524): sync unfroze 8895 com.google.process.gservices for 19
+18:31:08.126 D/ActivityManager(  524): sync unfroze 6348 com.android.wallpaper.livepicker for 19
+18:31:10.885 I/Madison ( 3407): film: 1.4 pictures a second, 42.8 ms each, slowest 81, gap 100, shown after 8
+18:31:15.614 I/Madison ( 3407): film: 0.4 pictures a second, 193.0 ms each, slowest 339, gap 100, shown after 5
+18:31:20.243 I/Madison ( 3407): film: 0.6 pictures a second, 151.0 ms each, slowest 374, gap 100, shown after 7
+18:31:20.996 D/ActivityManager(  524): sync unfroze 7776 com.google.android.apps.messaging for 19
+18:31:21.000 D/ActivityManager(  524): sync unfroze 7789 com.google.android.contacts for 19
+18:31:21.000 D/ActivityManager(  524): sync unfroze 8597 com.google.android.deskclock for 19
+18:31:21.007 D/ActivityManager(  524): sync unfroze 4127 com.google.android.gm for 19
+18:31:21.008 D/ActivityManager(  524): sync unfroze 845 com.google.android.permissioncontroller for 19
+18:31:21.008 D/ActivityManager(  524): sync unfroze 4076 com.google.android.rkpdapp for 19
+18:31:21.009 D/ActivityManager(  524): sync unfroze 2622 com.google.android.tts for 19
+18:31:21.010 D/ActivityManager(  524): sync unfroze 1774 com.google.android.youtube for 19
+18:31:21.011 D/ActivityManager(  524): sync unfroze 7606 com.google.android.apps.wellbeing for 19
+18:31:21.013 D/ActivityManager(  524): sync unfroze 8849 com.google.android.apps.youtube.music for 19
+18:31:21.013 D/ActivityManager(  524): sync unfroze 8539 com.android.settings for 19
+18:31:21.014 D/ActivityManager(  524): sync unfroze 2776 com.android.providers.calendar for 19
+18:31:21.014 D/ActivityManager(  524): sync unfroze 9101 com.google.android.configupdater for 19
+18:31:21.015 D/ActivityManager(  524): sync unfroze 8895 com.google.process.gservices for 19
+18:31:21.015 D/ActivityManager(  524): sync unfroze 6348 com.android.wallpaper.livepicker for 19
+20:40:00.244 I/Madison ( 3407): place: asking [network, fused], known Location[fused 39.243243,-123.141901 hAcc=2000.0 et=+11m25s34ms]
+20:40:07.303 I/Madison ( 3407): film: 0.7 pictures a second, 28.7 ms each, slowest 61, gap 100, shown after 10
+20:42:52.387 D/ActivityManager(  524): sync unfroze 8895 com.google.process.gservices for 7
+20:43:03.836 D/ActivityManager(  524): sync unfroze 2776 com.android.providers.calendar for 7
+20:43:07.014 D/ActivityManager(  524): sync unfroze 7623 com.google.android.dialer for 6
+20:43:13.465 I/Madison ( 3407): film: 2.2 pictures a second, 71.6 ms each, slowest 204, gap 100, shown after 10
+20:43:17.566 I/Madison ( 3407): film: 2.9 pictures a second, 91.1 ms each, slowest 420, gap 100, shown after 30
+20:43:21.753 I/Madison ( 3407): film: 2.9 pictures a second, 53.1 ms each, slowest 124, gap 100, shown after 2
+20:43:26.285 I/Madison ( 3407): film: 2.0 pictures a second, 32.8 ms each, slowest 95, gap 100, shown after 11
+20:43:30.341 I/Madison ( 3407): film: 2.0 pictures a second, 25.8 ms each, slowest 56, gap 100, shown after 6
+20:43:34.870 I/Madison ( 3407): film: 2.2 pictures a second, 30.5 ms each, slowest 57, gap 100, shown after 9
+20:43:39.618 I/Madison ( 3407): film: 1.9 pictures a second, 37.6 ms each, slowest 101, gap 100, shown after 6
+20:43:44.188 I/Madison ( 3407): film: 1.5 pictures a second, 120.9 ms each, slowest 354, gap 100, shown after 16
+20:43:48.443 I/Madison ( 3407): film: 1.6 pictures a second, 93.3 ms each, slowest 349, gap 100, shown after 6
+20:43:51.029 D/ActivityManager(  524): sync unfroze 8849 com.google.android.apps.youtube.music for 19
+20:43:51.029 D/ActivityManager(  524): sync unfroze 7789 com.google.android.contacts for 19
+20:43:51.029 D/ActivityManager(  524): sync unfroze 8597 com.google.android.deskclock for 19
+20:43:51.030 D/ActivityManager(  524): sync unfroze 4127 com.google.android.gm for 19
+20:43:51.030 D/ActivityManager(  524): sync unfroze 845 com.google.android.permissioncontroller for 19
+20:43:51.031 D/ActivityManager(  524): sync unfroze 4076 com.google.android.rkpdapp for 19
+20:43:51.031 D/ActivityManager(  524): sync unfroze 2622 com.google.android.tts for 19
+20:43:51.031 D/ActivityManager(  524): sync unfroze 1774 com.google.android.youtube for 19
+20:43:51.032 D/ActivityManager(  524): sync unfroze 7606 com.google.android.apps.wellbeing for 19
+20:43:51.032 D/ActivityManager(  524): sync unfroze 8539 com.android.settings for 19
+20:43:51.035 D/ActivityManager(  524): sync unfroze 9266 com.google.android.gms.unstable for 19
+20:43:51.035 D/ActivityManager(  524): sync unfroze 6348 com.android.wallpaper.livepicker for 19
+crashes: 0 ANR: 0
