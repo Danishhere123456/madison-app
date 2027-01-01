@@ -245,8 +245,8 @@ def quiet():
     home();time.sleep(4)
 def hushed():
     """Told before the app has ever run: play in the widget, and write down how fast."""
-    d=f'/data/data/{P}/shared_prefs';u=sh(f'stat -c %u /data/data/{P}').strip()
-    sh(f"mkdir -p {d}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"test\" value=\"true\" /><string name=\"wallMode\">frame</string><string name=\"wallPages\">blind</string><string name=\"spotEvery\">2</string><string name=\"spotBag\">{{&quot;id&quot;:&quot;hill&quot;,&quot;left&quot;:[&quot;gym&quot;,&quot;bascom&quot;],&quot;till&quot;:{int(time.time()+6600)*1000}}}</string><int name=\"wallN\" value=\"3\" /><int name=\"wallP\" value=\"2\" /><string name=\"wallFrame\">{{&quot;for&quot;:&quot;ViewWidget&quot;,&quot;x&quot;:40,&quot;y&quot;:300,&quot;w&quot;:900,&quot;h&quot;:500,&quot;page&quot;:0}}</string></map>' > {d}/m.xml; chown -R {u}:{u} {d}; chmod 771 {d}; chmod 660 {d}/m.xml; restorecon -R {d}");say('prepared:',sh(f'cat {d}/m.xml'))
+    d=f'/data/data/{P}/shared_prefs';u=sh(f'stat -c %u /data/data/{P}').strip();D_=[sh(f'date -d "@$(( $(date +%s) + {n}*86400 ))" +%Y-%m-%d').strip() for n in(0,1,2)];done='{'+','.join('&quot;'+q+'&quot;:{'+','.join('&quot;%s&quot;:1'%k for k in('fajr','dhuhr','asr','maghrib','isha'))+'}' for q in D_)+'}'
+    sh(f"mkdir -p {d}; echo '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><boolean name=\"test\" value=\"true\" /><string name=\"done\">{done}</string><string name=\"wallMode\">frame</string><string name=\"wallPages\">blind</string><string name=\"spotEvery\">2</string><string name=\"spotBag\">{{&quot;id&quot;:&quot;hill&quot;,&quot;left&quot;:[&quot;gym&quot;,&quot;bascom&quot;],&quot;till&quot;:{int(time.time()+6600)*1000}}}</string><int name=\"wallN\" value=\"3\" /><int name=\"wallP\" value=\"2\" /><string name=\"wallFrame\">{{&quot;for&quot;:&quot;ViewWidget&quot;,&quot;x&quot;:40,&quot;y&quot;:300,&quot;w&quot;:900,&quot;h&quot;:500,&quot;page&quot;:0}}</string></map>' > {d}/m.xml; chown -R {u}:{u} {d}; chmod 771 {d}; chmod 660 {d}/m.xml; restorecon -R {d}");say('prepared:',sh(f'cat {d}/m.xml'))
 def films(t):say(t,'\n   '.join(x[31:] for x in sh('logcat -d -s Madison | grep -E "film" | tail -6').split('\n')))
 LAU=lambda:sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME').strip().split('\n')[-1].split('/')[0]
 def jank(t,do):
@@ -501,14 +501,6 @@ def tour():
         t=T[k];i=bag_()[0];seen.append(i);home();swipe(1);time.sleep(26);shot(f'tour_{k}_{i}');films(f'{i} at {t}')
         if k in(2,5,8):sh('logcat -c');jank('swipes over '+i,lambda:(slow(1,1500),time.sleep(2),slow(-1,1500),time.sleep(2),slow(1,250),time.sleep(2),slow(-1,250),time.sleep(2)))
     used('film running',8);say('all',seen,'error',prefs('lastError'))
-def marks():
-    """All five prayers of tomorrow already prayed, so that the tour shows their stars by day and by night. The app's own screen is photographed once at midday. Before the wallpaper is set: a forced stop takes it away."""
-    d=sh('date -d "@$(( $(date +%s) + 86400 ))" +%Y-%m-%d').strip();sh('settings put global auto_time 0');sh(f'date $(date -d "{d} 13:10:00" +%m%d%H%M%Y.%S)');time.sleep(2)
-    F=[x for x in sh(f'grep -l madisonWx /data/data/{P}/shared_prefs/*.xml').split() if x.endswith('.xml')]
-    if not F:say('no settings file');return
-    sh(f'am force-stop {P}');time.sleep(2);s=sh(f'cat {F[0]}');E=sh('date -d "@$(( $(date +%s) + 86400 ))" +%Y-%m-%d').strip();v='{'+','.join('&quot;'+q+'&quot;:{'+','.join('&quot;%s&quot;:1'%k for k in('fajr','dhuhr','asr','maghrib','isha'))+'}' for q in(d,E))+'}'
-    s=re.sub(r'\s*<string name="done">[^<]*</string>','',s).replace('</map>','    <string name="done">'+v+'</string>\n</map>');open('marks.xml','w').write(s);adb('push','marks.xml','/data/local/tmp/marks.xml');sh(f'cat /data/local/tmp/marks.xml > {F[0]}')
-    sh(f'am start -W -n {P}/.Main');time.sleep(25);shot('marks_app');say('done',prefs('done'))
 PARTS=open('test/parts.txt').read().split()
 for f in PARTS:
     if ':' not in f:step(globals()[f])
