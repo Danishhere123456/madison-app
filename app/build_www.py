@@ -2,7 +2,7 @@ import json,re,shutil,os,glob
 S='/home/claude/madison/src5/';A='/home/claude/madison/app/';O=A+'www/';rd=lambda p:open(p).read()
 pl={'far':[146,166],'water':305.2};os.makedirs(O+'img',exist_ok=True);os.makedirs(O+'fonts',exist_ok=True)
 TAGS=re.search(r"TAGS=(\[.*?\])",rd('/home/claude/b3d/spotkit.py')).group(1).replace("'",'"')
-base='\n'.join(rd(S+f) for f in ['times.js','base.js','wild.js','life.js','water.js','stars.js','scene.js']).replace('__PLATE__',json.dumps(pl,separators=(',',':'))).replace('/*FLARE*/',rd(A+'js/flare.js')).replace('/*ALIVE*/',rd(A+'js/alive.js').replace('/*CLOTH*/',rd(A+'js/flag_light.js')+rd(A+'js/cloth.js')))
+base='\n'.join(rd(S+f) for f in ['times.js','base.js','wild.js','life.js','water.js','stars.js','scene.js']).replace('__PLATE__',json.dumps(pl,separators=(',',':'))).replace('/*ROSE*/',rd(A+'js/rose.js')).replace('/*ALIVE*/',rd(A+'js/alive.js').replace('/*CLOTH*/',rd(A+'js/flag_light.js')+rd(A+'js/cloth.js')))
 f=rd(S+'faith.js');em=f[f.index('let emN=0;'):f.index("const fcss=")]
 bg=rd(S+'background.js');bg=bg[:bg.index("const NAME={fajr:'Fajr'")]
 core=rd(A+'js/core.js').replace('//BACKGROUND',bg)

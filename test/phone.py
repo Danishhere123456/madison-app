@@ -501,6 +501,14 @@ def tour():
         t=T[k];i=bag_()[0];seen.append(i);home();swipe(1);time.sleep(26);shot(f'tour_{k}_{i}');films(f'{i} at {t}')
         if k in(2,5,8):sh('logcat -c');jank('swipes over '+i,lambda:(slow(1,1500),time.sleep(2),slow(-1,1500),time.sleep(2),slow(1,250),time.sleep(2),slow(-1,250),time.sleep(2)))
     used('film running',8);say('all',seen,'error',prefs('lastError'))
+def marks():
+    """All five prayers of tomorrow already prayed, so that the tour shows their stars by day and by night. The app's own screen is photographed once at midday."""
+    d=sh('date -d "@$(( $(date +%s) + 86400 ))" +%Y-%m-%d').strip();sh('settings put global auto_time 0');sh(f'date $(date -d "{d} 13:10:00" +%m%d%H%M%Y.%S)');time.sleep(2)
+    F=[x for x in sh(f'grep -l madisonWx /data/data/{P}/shared_prefs/*.xml').split() if x.endswith('.xml')]
+    if not F:say('no settings file');return
+    sh(f'am force-stop {P}');time.sleep(2);s=sh(f'cat {F[0]}');v='{&quot;'+d+'&quot;:{'+','.join('&quot;%s&quot;:1'%k for k in('fajr','dhuhr','asr','maghrib','isha'))+'}}'
+    s=re.sub(r'\s*<string name="done">[^<]*</string>','',s).replace('</map>','    <string name="done">'+v+'</string>\n</map>');open('marks.xml','w').write(s);adb('push','marks.xml','/data/local/tmp/marks.xml');sh(f'cat /data/local/tmp/marks.xml > {F[0]}')
+    sh(f'am start -W -n {P}/.Main');time.sleep(25);shot('marks_app');say('done',prefs('done'));home();swipe(1);time.sleep(20);shot('marks_widget')
 PARTS=open('test/parts.txt').read().split()
 for f in PARTS:
     if ':' not in f:step(globals()[f])
